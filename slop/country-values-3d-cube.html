@@ -1,0 +1,2992 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Country Values — Interactive 3D Cube</title>
+<style>
+:root {
+  --font-serif: "STIX Two Text", "STIX", Georgia, serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-mono: "Iosevka", "Iosevka Term", ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+  --radius: 8px;
+  --radius-sm: 5px;
+}
+
+html[data-theme="dark"] {
+  --bg: #052024;
+  --bg-elev: #07292e;
+  --bg-chart: #062328;
+  --bg-subtle: #0b3339;
+  --bg-hover: #0f3f46;
+  --border: #164951;
+  --border-strong: #23646e;
+  --text: #c7dce0;
+  --text-strong: #e8f3f5;
+  --text-muted: #7ea3aa;
+  --accent: #49ace9;
+  --accent-soft: rgba(73, 172, 233, 0.16);
+  --grid: rgba(178, 202, 205, 0.14);
+  --grid-strong: rgba(178, 202, 205, 0.30);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+  --pos: #f09d46;
+  --neg: #39b8e6;
+  --warn-bg: rgba(250, 191, 93, 0.12);
+  --warn-border: rgba(250, 191, 93, 0.38);
+  --warn-text: #f7c976;
+  --ok-bg: rgba(70, 225, 144, 0.12);
+  --ok-border: rgba(70, 225, 144, 0.36);
+  --ok-text: #6deaa6;
+  --hud-bg: rgba(5, 32, 36, 0.84);
+}
+
+html[data-theme="light"] {
+  --bg: #f3f1ea;
+  --bg-elev: #ffffff;
+  --bg-chart: #faf9f5;
+  --bg-subtle: #efede5;
+  --bg-hover: #e5e2d7;
+  --border: #d8d4c7;
+  --border-strong: #b9b3a2;
+  --text: #2a3133;
+  --text-strong: #111618;
+  --text-muted: #5d676a;
+  --accent: #0a5f94;
+  --accent-soft: rgba(10, 95, 148, 0.12);
+  --grid: rgba(30, 42, 46, 0.12);
+  --grid-strong: rgba(30, 42, 46, 0.28);
+  --shadow: 0 6px 22px rgba(17, 22, 24, 0.10);
+  --pos: #b8510d;
+  --neg: #0b6b94;
+  --warn-bg: rgba(168, 102, 17, 0.10);
+  --warn-border: rgba(168, 102, 17, 0.36);
+  --warn-text: #7c4a08;
+  --ok-bg: rgba(20, 101, 61, 0.10);
+  --ok-border: rgba(20, 101, 61, 0.34);
+  --ok-text: #14653d;
+  --hud-bg: rgba(250, 249, 245, 0.88);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  line-height: 1.46;
+  -webkit-font-smoothing: antialiased;
+}
+.mono, .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.app-shell {
+  max-width: 1560px;
+  margin: 0 auto;
+  padding: 14px 18px 48px;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 12px;
+}
+.brand h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--text-strong);
+}
+.brand-meta {
+  font-size: 12px;
+  color: var(--text-muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 2px;
+}
+.topbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+
+/* Controls */
+button, select, input[type="text"], input[type="search"] {
+  font-family: inherit;
+  font-size: 12.2px;
+  color: var(--text);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 5px 9px;
+  transition: background 0.14s, border-color 0.14s, color 0.14s;
+}
+button {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+button:hover, select:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+button.active, button.primary {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-strong);
+}
+button.small { padding: 3px 7px; font-size: 11.5px; }
+label.toggle-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  font-size: 11.8px;
+  cursor: pointer;
+  user-select: none;
+}
+label.toggle-chip:hover { background: var(--bg-hover); }
+label.toggle-chip input { margin: 0; accent-color: var(--accent); }
+
+.seg-group {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-subtle);
+}
+.seg-group button {
+  border: 0;
+  border-right: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  padding: 4px 9px;
+  font-size: 11.8px;
+}
+.seg-group button:last-child { border-right: 0; }
+.seg-group button.active {
+  background: var(--accent-soft);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+
+/* Headline Paradox Strip */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+@media (max-width: 1080px) { .kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .kpi-strip { grid-template-columns: 1fr; } }
+
+.kpi-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 13px;
+}
+.kpi-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+.kpi-val {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-strong);
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.kpi-sub {
+  font-size: 11.6px;
+  color: var(--text-muted);
+  margin-top: 3px;
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 99px;
+  font-size: 10.8px;
+  font-family: var(--font-mono);
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--text);
+}
+.badge.warn {
+  background: var(--warn-bg);
+  border-color: var(--warn-border);
+  color: var(--warn-text);
+}
+.badge.ok {
+  background: var(--ok-bg);
+  border-color: var(--ok-border);
+  color: var(--ok-text);
+}
+
+/* Main Workspace Grid: 3D Cube + Sidebar */
+.main-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  gap: 12px;
+  align-items: start;
+  margin-bottom: 14px;
+}
+@media (max-width: 1160px) {
+  .main-grid { grid-template-columns: 1fr; }
+}
+
+.card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+.card:last-child { margin-bottom: 0; }
+.card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.card-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+.card-sub {
+  font-size: 11.8px;
+  color: var(--text-muted);
+  margin-top: 1px;
+}
+
+/* Preset & Axis Bars */
+.presets-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.preset-btn {
+  padding: 5px 10px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+}
+.preset-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-strong);
+  font-weight: 600;
+}
+.controls-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 10px;
+  align-items: center;
+  margin-bottom: 9px;
+}
+.control-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.8px;
+  color: var(--text-muted);
+}
+
+/* 3D Cube Viewport */
+.viewport-wrap {
+  position: relative;
+  width: 100%;
+  height: 620px;
+  background: var(--bg-chart);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  user-select: none;
+  touch-action: none;
+}
+@media (max-width: 720px) {
+  .viewport-wrap { height: 480px; }
+}
+#cube-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+#cube-canvas.dragging { cursor: grabbing; }
+#cube-canvas.hovering { cursor: pointer; }
+
+.hud-box {
+  position: absolute;
+  background: var(--hud-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 11.4px;
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+}
+.hud-top-left {
+  top: 10px;
+  left: 10px;
+  max-width: 315px;
+}
+.hud-top-right {
+  top: 10px;
+  right: 10px;
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+}
+.hud-bottom-left {
+  bottom: 10px;
+  left: 10px;
+  color: var(--text-muted);
+}
+.hud-bottom-right {
+  bottom: 10px;
+  right: 10px;
+  max-width: 300px;
+  pointer-events: auto;
+}
+.hud-near-row {
+  cursor: pointer;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+.hud-near-row:hover {
+  background: var(--bg-hover);
+  color: var(--text-strong);
+}
+.hud-title {
+  font-weight: 600;
+  color: var(--text-strong);
+  margin-bottom: 3px;
+  font-size: 11.8px;
+}
+.hud-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 1.4;
+}
+.hud-cam-btns {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px;
+}
+.hud-cam-btns button {
+  justify-content: center;
+  padding: 4px 7px;
+  font-size: 11.2px;
+}
+.hud-cam-btns button.full { grid-column: 1 / -1; }
+
+.hover-tooltip {
+  position: absolute;
+  pointer-events: none;
+  z-index: 20;
+  background: var(--hud-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  box-shadow: var(--shadow);
+  min-width: 210px;
+  max-width: 270px;
+  font-size: 11.8px;
+  display: none;
+}
+.hover-tooltip.visible { display: block; }
+.tt-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--text-strong);
+  margin-bottom: 4px;
+}
+.tt-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Preset Insight Banner */
+.insight-banner {
+  margin-top: 9px;
+  padding: 8px 11px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  font-size: 12.1px;
+  color: var(--text);
+}
+.insight-banner strong { color: var(--text-strong); }
+
+/* Sidebar Legend */
+.legend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.legend-item {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 7px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: var(--bg-subtle);
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+  font-size: 12px;
+}
+.legend-item:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+.legend-item.muted { opacity: 0.36; }
+.legend-item.you-item {
+  border-color: var(--border-strong);
+  cursor: default;
+}
+.swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
+.swatch.diamond {
+  border-radius: 2px;
+  transform: rotate(45deg) scale(0.84);
+}
+.legend-name {
+  font-weight: 500;
+  color: var(--text-strong);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.legend-lum {
+  font-size: 10.6px;
+  color: var(--text-muted);
+}
+.legend-solo {
+  padding: 1px 5px;
+  font-size: 10.4px;
+  border-radius: 4px;
+}
+
+/* Palette & Luminosity Audit Drawer */
+details.audit-drawer {
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  padding: 6px 9px;
+  font-size: 11.6px;
+}
+details.audit-drawer summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-strong);
+  user-select: none;
+}
+.audit-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin-top: 7px;
+}
+.audit-cell {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 5px 7px;
+}
+.audit-cell .k { font-size: 10.5px; color: var(--text-muted); }
+.audit-cell .v { font-size: 12px; font-weight: 600; color: var(--text-strong); }
+
+/* Inspector & Comparison Bars */
+.search-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.search-row input { flex: 1; min-width: 0; }
+.dim-bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 8px;
+}
+.dim-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dim-bar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11.6px;
+}
+.dim-track {
+  position: relative;
+  height: 11px;
+  background: var(--bg-chart);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  overflow: visible;
+}
+.dim-mid {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--grid-strong);
+}
+.dim-band {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+}
+.dim-marker-you {
+  position: absolute;
+  top: -2px;
+  width: 7px;
+  height: 13px;
+  margin-left: -3.5px;
+  border-radius: 2px;
+  border: 1px solid var(--bg-chart);
+}
+.dim-marker-cmp {
+  position: absolute;
+  top: 0;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  border-radius: 50%;
+  border: 1.5px solid var(--bg-chart);
+}
+.cmp-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  margin: 7px 0;
+}
+.cmp-box {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 8px;
+}
+.cmp-box .k { font-size: 10.5px; color: var(--text-muted); }
+.cmp-box .v { font-size: 12.6px; font-weight: 600; color: var(--text-strong); }
+
+/* Bottom Analytical Tabs & Tables */
+.tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.tab-btn {
+  padding: 7px 12px;
+  border-radius: var(--radius);
+  font-size: 12.8px;
+  font-weight: 500;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.tab-btn.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--text-strong);
+}
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+.table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.2px;
+}
+th, td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  white-space: nowrap;
+}
+th {
+  background: var(--bg-subtle);
+  color: var(--text-strong);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  cursor: pointer;
+  user-select: none;
+}
+th:hover { background: var(--bg-hover); }
+th.num, td.num { text-align: right; }
+tbody tr { cursor: pointer; }
+tbody tr:hover { background: var(--bg-hover); }
+tbody tr.selected-row { background: var(--accent-soft); }
+
+.shift-pos { color: var(--warn-text); font-weight: 600; }
+.shift-neg { color: var(--ok-text); font-weight: 600; }
+
+.dims-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 900px) { .dims-detail-grid { grid-template-columns: 1fr; } }
+.dim-card {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+}
+.dim-card h4 {
+  margin: 0 0 4px 0;
+  font-size: 13.5px;
+  color: var(--text-strong);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ind-list {
+  margin: 6px 0 0 0;
+  padding-left: 16px;
+  font-size: 11.7px;
+  color: var(--text);
+}
+.ind-list li { margin-bottom: 3px; }
+.surprising-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  margin-top: 12px;
+}
+@media (max-width: 900px) { .surprising-grid { grid-template-columns: 1fr; } }
+.surprising-card {
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  font-size: 12px;
+}
+
+.pca-grid {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 960px) { .pca-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="brand">
+      <h1>Country Values — Interactive 3D Cube</h1>
+      <div class="brand-meta" id="header-meta"></div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-theme" title="Switch Noctis Dark / Paper Light">Theme: Noctis Dark</button>
+      <label class="toggle-chip" style="padding:5px 9px" title="Load a local country-values JSON without rebuilding">
+        <span>Load JSON</span>
+        <input id="file-json" type="file" accept=".json,application/json" style="display:none">
+      </label>
+      <button id="btn-export-png" title="Save high-DPI PNG snapshot of the 3D cube">Export PNG</button>
+      <button id="btn-reset-view" title="Reset 3D camera angle & zoom (R)">Reset View</button>
+    </div>
+  </header>
+
+  <!-- Headline Paradox Strip -->
+  <section class="kpi-strip" id="kpi-strip"></section>
+
+  <!-- Main Interactive Cube + Sidebar -->
+  <section class="main-grid">
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">3D Values Space Explorer</h2>
+          <div class="card-sub">Drag to orbit · Scroll/pinch to zoom · Shift+drag or right-drag to pan · Click any sphere to inspect &amp; tether</div>
+        </div>
+        <div class="seg-group" id="scale-seg">
+          <button data-scale="z" class="active" title="Metric latent standard deviations (exact Euclidean geometry)">Latent z (SD)</button>
+          <button data-scale="centile" title="Worldwide percentile scale (0–100%)">World Centile (%)</button>
+        </div>
+      </div>
+
+      <!-- Curated 3D Presets -->
+      <div class="presets-row" id="presets-row"></div>
+
+      <!-- Axis Selectors + Visual Layers -->
+      <div class="controls-row">
+        <span class="control-group">X: <select id="sel-x"></select></span>
+        <span class="control-group">Y: <select id="sel-y"></select></span>
+        <span class="control-group">Z: <select id="sel-z"></select></span>
+        <span class="control-group">Labels:
+          <select id="sel-labels">
+            <option value="smart" selected>Smart (Anti-Overlap)</option>
+            <option value="all">All ISO Codes</option>
+            <option value="neighbors">Selected &amp; Top 5</option>
+            <option value="off">Off</option>
+          </select>
+        </span>
+        <span class="control-group">Tethers:
+          <select id="sel-tethers">
+            <option value="3d" selected>Top 5 Closest (Active 3D)</option>
+            <option value="6d">Top 5 Closest (Full 6D)</option>
+            <option value="selected">Selected Only</option>
+            <option value="off">Off</option>
+          </select>
+        </span>
+      </div>
+
+      <div class="controls-row">
+        <label class="toggle-chip"><input type="checkbox" id="chk-droplines" checked> 3-Wall Drop-Lines</label>
+        <label class="toggle-chip"><input type="checkbox" id="chk-shadows" checked> 2D Wall Shadows</label>
+        <label class="toggle-chip"><input type="checkbox" id="chk-se" checked> ±1 SE Ellipsoid</label>
+        <label class="toggle-chip"><input type="checkbox" id="chk-centroids"> Zone Centroids</label>
+        <label class="toggle-chip"><input type="checkbox" id="chk-spin"> Auto-Spin</label>
+        <div class="seg-group" id="proj-seg" style="margin-left:auto">
+          <button data-proj="perspective" class="active">Perspective</button>
+          <button data-proj="ortho">Orthographic</button>
+        </div>
+      </div>
+
+      <!-- 3D Canvas Viewport -->
+      <div class="viewport-wrap" id="viewport-wrap">
+        <canvas id="cube-canvas"></canvas>
+
+        <!-- HUD: Live Occlusion / Depth Meter -->
+        <div class="hud-box hud-top-left" id="hud-occlusion"></div>
+
+        <!-- HUD: Camera Presets & Zoom -->
+        <div class="hud-box hud-top-right">
+          <div class="hud-cam-btns">
+            <button id="cam-reveal" class="primary full" title="Smoothly rotate from flat 2D XY plane into 3D to watch the occluded axis separate">2D → 3D Reveal</button>
+            <button id="cam-iso" title="Isometric 3D view">3D Iso</button>
+            <button id="cam-xy" title="Flat XY face (Z occluded)">XY (2D)</button>
+            <button id="cam-xz" title="Top XZ face (Y occluded)">XZ Top</button>
+            <button id="cam-yz" title="Side YZ face (X occluded)">YZ Side</button>
+            <button id="cam-zoom-in" title="Zoom in (+)">Zoom +</button>
+            <button id="cam-zoom-out" title="Zoom out (-)">Zoom −</button>
+          </div>
+        </div>
+
+        <!-- HUD: Camera Angles -->
+        <div class="hud-box hud-bottom-left mono" id="hud-camera"></div>
+
+        <!-- HUD: Active 3D Top-3 Closest -->
+        <div class="hud-box hud-bottom-right" id="hud-nearest"></div>
+
+        <!-- Hover Tooltip -->
+        <div class="hover-tooltip" id="hover-tooltip"></div>
+      </div>
+
+      <div class="insight-banner" id="preset-insight"></div>
+    </div>
+
+    <!-- Right Sidebar: Legend, Luminosity Audit & Inspector -->
+    <aside>
+      <div class="card">
+        <div class="card-header" style="margin-bottom:8px">
+          <div>
+            <h3 class="card-title">Cultural Zones &amp; Luminosity Legend</h3>
+            <div class="card-sub">Click zone to toggle · Solo isolates cluster</div>
+          </div>
+          <button class="small" id="btn-zones-all">Show All</button>
+        </div>
+        <div class="legend-list" id="legend-list"></div>
+
+        <details class="audit-drawer" id="audit-drawer">
+          <summary>Palette &amp; Luminosity Audit (Live CIEDE2000 &amp; WCAG)</summary>
+          <div class="audit-grid" id="audit-grid"></div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div class="card-header" style="margin-bottom:6px">
+          <div>
+            <h3 class="card-title">Country Inspector &amp; Profile</h3>
+            <div class="card-sub">Compare your placement against any of 92 countries</div>
+          </div>
+        </div>
+        <div class="search-row">
+          <input type="search" id="country-search" placeholder="Jump to country or ISO (e.g. Mongolia, SK, EE)..." list="country-datalist">
+          <datalist id="country-datalist"></datalist>
+          <button class="small" id="btn-clear-sel">Clear</button>
+        </div>
+        <div id="inspector-body"></div>
+      </div>
+    </aside>
+  </section>
+
+  <!-- Bottom Analytical Deck -->
+  <section class="card">
+    <div class="tabs-bar" id="bottom-tabs">
+      <button class="tab-btn active" data-tab="countries">All 92 Countries &amp; 2D/3D/6D Divergence</button>
+      <button class="tab-btn" data-tab="dimensions">6 Dimensions, Loadings &amp; Surprising Answers</button>
+      <button class="tab-btn" data-tab="zones-pca">Cultural Zones &amp; PCA Eigenvectors</button>
+    </div>
+
+    <!-- Tab 1: Countries Table -->
+    <div class="tab-panel active" id="tab-countries">
+      <div class="controls-row">
+        <span class="control-group">Filter: <input type="search" id="table-filter" placeholder="Filter by country, code, or zone..."></span>
+        <span class="control-group">Zone: <select id="table-zone-filter"><option value="ALL">All 8 Zones</option></select></span>
+        <span class="card-sub" style="margin-left:auto" id="table-count-label"></span>
+      </div>
+      <div class="table-wrap" style="max-height:460px;overflow-y:auto">
+        <table id="countries-table">
+          <thead>
+            <tr>
+              <th data-sort="name">Country</th>
+              <th data-sort="zone">Cultural Zone</th>
+              <th data-sort="dist3d" class="num">Active 3D (SD)</th>
+              <th data-sort="rank3d" class="num">3D Rk</th>
+              <th data-sort="distance_2d" class="num">2D Map (SD)</th>
+              <th data-sort="rank_2d" class="num">2D Rk</th>
+              <th data-sort="distance_6d" class="num">6D (SD)</th>
+              <th data-sort="rank_6d" class="num">6D Rk</th>
+              <th data-sort="rank_shift_6d_minus_2d" class="num" title="6D Rank minus 2D Rank: positive = looked deceptively close in 2D">Shift (6D−2D)</th>
+              <th data-sort="q44" class="num">44-Item</th>
+              <th data-sort="c_permissive" class="num">Perm%</th>
+              <th data-sort="c_gender" class="num">Gend%</th>
+              <th data-sort="c_duty" class="num">Duty%</th>
+              <th data-sort="c_civic" class="num">Civ%</th>
+              <th data-sort="c_trust" class="num">Trst%</th>
+              <th data-sort="c_global" class="num">Glob%</th>
+            </tr>
+          </thead>
+          <tbody id="countries-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 2: Dimensions & Surprising Answers -->
+    <div class="tab-panel" id="tab-dimensions">
+      <div class="dims-detail-grid" id="dims-detail-grid"></div>
+      <h3 class="card-title" style="margin-top:14px">3 Answers Least Predicted by Your Six Value Dimensions</h3>
+      <div class="surprising-grid" id="surprising-grid"></div>
+    </div>
+
+    <!-- Tab 3: Zones & PCA -->
+    <div class="tab-panel" id="tab-zones-pca">
+      <div class="pca-grid">
+        <div>
+          <h3 class="card-title" style="margin-bottom:8px">8 Cultural Zones — 2D Convex Hulls &amp; 6D Mean Centiles</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Zone</th>
+                  <th class="num">N</th>
+                  <th>In 2D Hull?</th>
+                  <th class="num">2D Edge</th>
+                  <th class="num">2D Centr.</th>
+                  <th class="num">Perm</th>
+                  <th class="num">Gend</th>
+                  <th class="num">Duty</th>
+                  <th class="num">Civ</th>
+                  <th class="num">Trst</th>
+                  <th class="num">Glob</th>
+                </tr>
+              </thead>
+              <tbody id="zones-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div>
+          <h3 class="card-title" style="margin-bottom:8px">6D Country PCA — Explained Variance &amp; Eigenvector Loadings</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Dimension</th>
+                  <th class="num" id="pca-h1">PC1</th>
+                  <th class="num" id="pca-h2">PC2</th>
+                  <th class="num" id="pca-h3">PC3</th>
+                </tr>
+              </thead>
+              <tbody id="pca-tbody"></tbody>
+            </table>
+          </div>
+          <div class="card-sub" style="margin-top:7px" id="pca-note"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+"use strict";
+
+// Embedded build payload (zero external network fetches)
+const INITIAL_DATA = {"meta":{"source_site":"taketest.xyz","test_title":"Which Country Shares Your Values?","captured_at":"2026-12-12","reference_dataset":{"name":"Joint EVS/WVS 2017–22","approx_respondents":155000,"n_countries":92,"n_questions":44,"weighting":"Each of the 92 countries counted equally in global distributions and worldwide percentiles"},"site_sample":{"total_completions":7578,"first_time_takers":7079,"user_tests_completed_on_site":{"completed":35,"total_available":87},"raw_scatter_archive_sibling":"country-values_results.html"}},"user":{"map_2d":{"x":-0.04,"y":0.0942},"z":{"permissive":0.72,"gender":-2.1164,"duty":-1.2473,"civic":-1.7527,"trust":0.0945,"global":-0.4291},"se":{"permissive":0.4037,"gender":0.4494,"duty":0.4506,"civic":0.5128,"trust":0.5206,"global":0.4393,"map_x":0.30872,"pc1":0.44203,"pc2":0.47974,"pc3":0.47659},"centiles":{"permissive":76,"gender":2,"duty":9,"civic":5,"trust":54,"global":38},"one_se_centile_bands":{"permissive":[70,82],"gender":[1,4],"duty":[3,22],"civic":[2,11],"trust":[33,74],"global":[17,49]},"pca":{"pc1":-0.05835,"pc2":-2.41895,"pc3":-1.47506},"derived_centiles":{"map_x":47.8,"pc1":48.9,"pc2":0.0,"pc3":0.0},"headline":{"closest_on_all_44_answers":{"country":"Mongolia","code":"MN","zone":"Confucian","distance":8.2,"more_typical_than_pct_of_natives":5},"closest_on_2d_values_map":{"country":"Slovakia","code":"SK","zone":"Catholic Europe","distance_2d_sd":0.0626}},"cultural_zones_containing_you_2d":["Catholic Europe","Latin America","Orthodox Europe"],"unusualness":{"unusual_combination":{"more_unusual_than_world_pct":76,"more_unusual_than_site_takers_pct":60,"site_takers_n":7079,"definition":"Average distance of your 44 answers from what your six value dimension scores predict."},"distance_to_nearest_country":{"farther_than_world_pct":99,"farther_than_site_takers_pct":94,"site_takers_n":7079,"nearest_country":"Mongolia","nearest_distance":8.2,"definition":"Distance to even the single most similar country's typical answers across all 44 items."},"correlation_between_metrics_r":0.67,"most_surprising_answers":[{"item":"A001","block":"life","question":"How important is family in your life?","your_answer":"Not very important","your_option_value":3,"predicted_typical_answer":"Very important","predicted_option_value":1},{"item":"A124_02","block":"neigh","question":"Would you rather not have these as neighbours: people of a different race?","your_answer":"Yes","your_option_value":1,"predicted_typical_answer":"No","predicted_option_value":0},{"item":"C039","block":"work","question":"Work is a duty towards society.","your_answer":"Disagree strongly","your_option_value":5,"predicted_typical_answer":"Neither agree nor disagree","predicted_option_value":3}]},"typical_native_distance_44":6.2,"closest_10_44q":[{"rank":1,"country":"Mongolia","code":"MN","zone":"Confucian","distance_displayed":8.2,"distance_bar_rem":2.8,"more_typical_than_pct_of_natives":5,"summary_card_bar_px":155.0,"distance_implied_from_svg_bar":8.246},{"rank":2,"country":"Czechia","code":"CZ","zone":"Catholic Europe","distance_displayed":8.6,"distance_bar_rem":2.92,"more_typical_than_pct_of_natives":2,"summary_card_bar_px":161.7,"distance_implied_from_svg_bar":8.602},{"rank":3,"country":"Japan","code":"JP","zone":"Confucian","distance_displayed":8.6,"distance_bar_rem":2.93,"more_typical_than_pct_of_natives":1,"summary_card_bar_px":162.1,"distance_implied_from_svg_bar":8.624},{"rank":4,"country":"Taiwan","code":"TW","zone":"Confucian","distance_displayed":8.6,"distance_bar_rem":2.93,"more_typical_than_pct_of_natives":2,"summary_card_bar_px":162.3,"distance_implied_from_svg_bar":8.634},{"rank":5,"country":"Belarus","code":"BY","zone":"Orthodox Europe","distance_displayed":8.6,"distance_bar_rem":2.93,"more_typical_than_pct_of_natives":2,"summary_card_bar_px":162.5,"distance_implied_from_svg_bar":8.645},{"rank":6,"country":"Slovakia","code":"SK","zone":"Catholic Europe","distance_displayed":8.7,"distance_bar_rem":2.95,"more_typical_than_pct_of_natives":2},{"rank":7,"country":"Ukraine","code":"UA","zone":"Orthodox Europe","distance_displayed":8.7,"distance_bar_rem":2.95,"more_typical_than_pct_of_natives":2},{"rank":8,"country":"United States","code":"US","zone":"English-speaking","distance_displayed":8.7,"distance_bar_rem":2.95,"more_typical_than_pct_of_natives":2},{"rank":9,"country":"Canada","code":"CA","zone":"English-speaking","distance_displayed":8.7,"distance_bar_rem":2.96,"more_typical_than_pct_of_natives":2},{"rank":10,"country":"Hungary","code":"HU","zone":"Catholic Europe","distance_displayed":8.8,"distance_bar_rem":2.98,"more_typical_than_pct_of_natives":2}],"most_distant_5_44q":[{"rank":1,"country":"Nicaragua","code":"NI","zone":"Latin America","distance_displayed":10.3,"distance_bar_rem":3.5},{"rank":2,"country":"Bolivia","code":"BO","zone":"Latin America","distance_displayed":10.3,"distance_bar_rem":3.49},{"rank":3,"country":"Ethiopia","code":"ET","zone":"African-Islamic","distance_displayed":10.3,"distance_bar_rem":3.49},{"rank":4,"country":"Zimbabwe","code":"ZW","zone":"African-Islamic","distance_displayed":10.3,"distance_bar_rem":3.49},{"rank":5,"country":"Albania","code":"AL","zone":"African-Islamic","distance_displayed":10.2,"distance_bar_rem":3.47}]},"dimensions":[{"key":"permissive","label":"Moral permissiveness","low_pole":"Religious, traditional morals","high_pole":"Secular, permissive morals","reliability":0.837,"model_avg_se_sd":0.4037,"user_centile":76,"user_one_se_band":[70,82],"user_z":0.72,"outside_all_92":false,"countries_below_you":74,"countries_equal_to_you":["Austria","Czechia","Spain"],"countries_above_you":15,"lowest_country":{"country":"Ethiopia","code":"ET","centile":15},"highest_country":{"country":"Sweden","code":"SE","centile":91},"nearest_5":[{"country":"Austria","code":"AT","zone":"Catholic Europe","centile":76,"diff_centiles":0},{"country":"Czechia","code":"CZ","zone":"Catholic Europe","centile":76,"diff_centiles":0},{"country":"Spain","code":"ES","zone":"Catholic Europe","centile":76,"diff_centiles":0},{"country":"Slovenia","code":"SI","zone":"Catholic Europe","centile":77,"diff_centiles":-1},{"country":"Germany","code":"DE","zone":"Protestant Europe","centile":79,"diff_centiles":-3}],"indicators":[{"text":"How justifiable do you think this is: abortion?","loading":0.86,"high":"10 — always justifiable","low":"1 — never justifiable"},{"text":"How justifiable do you think this is: divorce?","loading":0.8,"high":"10 — always justifiable","low":"1 — never justifiable"},{"text":"How justifiable do you think this is: suicide?","loading":0.54,"high":"10 — always justifiable","low":"1 — never justifiable"},{"text":"How important is religion in your life?","loading":0.48,"high":"Not at all important","low":"Very important"},{"text":"Whether or not you attend religious services, would you say you are…","loading":0.41,"high":"A convinced atheist","low":"A religious person"},{"text":"How justifiable do you think this is: the death penalty?","loading":0.34,"high":"10 — always justifiable","low":"1 — never justifiable"}],"distribution_summary":{"mean_sd":0.0,"std_sd":1.0024,"skewness":0.131,"excess_kurtosis":-0.415,"mode_bin_sd":[0,0.25],"mode_bin_proportion":0.09628,"quantiles_sd":{"p05":-1.616,"p10":-1.357,"p25":-0.72,"p50":-0.003,"p75":0.681,"p90":1.332,"p95":1.733},"total_probability":1.00001}},{"key":"gender","label":"Gender equality","low_pole":"Traditional gender roles","high_pole":"Gender equality","reliability":0.798,"model_avg_se_sd":0.4494,"user_centile":2,"user_one_se_band":[1,4],"user_z":-2.1164,"outside_all_92":true,"countries_below_you":0,"countries_equal_to_you":[],"countries_above_you":92,"lowest_country":{"country":"Pakistan","code":"PK","centile":9},"highest_country":{"country":"Sweden","code":"SE","centile":91},"nearest_5":[{"country":"Pakistan","code":"PK","zone":"African-Islamic","centile":9,"diff_centiles":-7},{"country":"Myanmar (Burma)","code":"MM","zone":"African-Islamic","centile":13,"diff_centiles":-11},{"country":"Kyrgyzstan","code":"KG","zone":"African-Islamic","centile":17,"diff_centiles":-15},{"country":"Tajikistan","code":"TJ","zone":"African-Islamic","centile":17,"diff_centiles":-15},{"country":"Bangladesh","code":"BD","zone":"African-Islamic","centile":18,"diff_centiles":-16}],"indicators":[{"text":"On the whole, men make better business executives than women do.","loading":0.86,"high":"Disagree strongly","low":"Agree strongly"},{"text":"A university education is more important for a boy than for a girl.","loading":0.82,"high":"Disagree strongly","low":"Agree strongly"},{"text":"When jobs are scarce, men should have more right to a job than women.","loading":0.61,"high":"Disagree","low":"Agree"},{"text":"When a mother works for pay, the children suffer.","loading":0.34,"high":"Disagree strongly","low":"Agree strongly"},{"text":"When jobs are scarce, employers should give priority to people of this country over immigrants.","loading":0.32,"high":"Disagree","low":"Agree"}],"distribution_summary":{"mean_sd":-0.0003,"std_sd":1.002,"skewness":0.097,"excess_kurtosis":-0.182,"mode_bin_sd":[0,0.25],"mode_bin_proportion":0.11948,"quantiles_sd":{"p05":-1.625,"p10":-1.263,"p25":-0.668,"p50":-0.036,"p75":0.628,"p90":1.421,"p95":1.742},"total_probability":1.0}},{"key":"duty","label":"Duty ethic","low_pole":"Work and family are choices","high_pole":"Work and family are duties","reliability":0.797,"model_avg_se_sd":0.4506,"user_centile":9,"user_one_se_band":[3,22],"user_z":-1.2473,"outside_all_92":true,"countries_below_you":0,"countries_equal_to_you":[],"countries_above_you":92,"lowest_country":{"country":"Netherlands","code":"NL","centile":13},"highest_country":{"country":"Jordan","code":"JO","centile":90},"nearest_5":[{"country":"Netherlands","code":"NL","zone":"Protestant Europe","centile":13,"diff_centiles":-4},{"country":"Canada","code":"CA","zone":"English-speaking","centile":16,"diff_centiles":-7},{"country":"Iceland","code":"IS","zone":"Protestant Europe","centile":16,"diff_centiles":-7},{"country":"New Zealand","code":"NZ","zone":"English-speaking","centile":16,"diff_centiles":-7},{"country":"United Kingdom","code":"GB","zone":"English-speaking","centile":17,"diff_centiles":-8}],"indicators":[{"text":"Work is a duty towards society.","loading":0.76,"high":"Agree strongly","low":"Disagree strongly"},{"text":"Work should always come first, even if it means less spare time.","loading":0.64,"high":"Agree strongly","low":"Disagree strongly"},{"text":"People who don't work turn lazy.","loading":0.63,"high":"Agree strongly","low":"Disagree strongly"},{"text":"It is a child's duty to take care of an ill parent.","loading":0.55,"high":"Agree strongly","low":"Disagree strongly"},{"text":"It is a duty towards society to have children.","loading":0.52,"high":"Agree strongly","low":"Disagree strongly"},{"text":"How important is work in your life?","loading":0.41,"high":"Very important","low":"Not at all important"}],"distribution_summary":{"mean_sd":0.0,"std_sd":1.0024,"skewness":0.205,"excess_kurtosis":-0.058,"mode_bin_sd":[-0.25,0],"mode_bin_proportion":0.10478,"quantiles_sd":{"p05":-1.542,"p10":-1.219,"p25":-0.695,"p50":-0.059,"p75":0.626,"p90":1.404,"p95":1.817},"total_probability":1.00002}},{"key":"civic","label":"Civic strictness","low_pole":"Cheating can be justified","high_pole":"Cheating is never justified","reliability":0.737,"model_avg_se_sd":0.5128,"user_centile":5,"user_one_se_band":[2,11],"user_z":-1.7527,"outside_all_92":true,"countries_below_you":0,"countries_equal_to_you":[],"countries_above_you":92,"lowest_country":{"country":"Philippines","code":"PH","centile":14},"highest_country":{"country":"Ethiopia","code":"ET","centile":84},"nearest_5":[{"country":"Philippines","code":"PH","zone":"Latin America","centile":14,"diff_centiles":-9},{"country":"Mongolia","code":"MN","zone":"Confucian","centile":17,"diff_centiles":-12},{"country":"Vietnam","code":"VN","zone":"West & South Asia","centile":23,"diff_centiles":-18},{"country":"Malaysia","code":"MY","zone":"West & South Asia","centile":25,"diff_centiles":-20},{"country":"Tajikistan","code":"TJ","zone":"African-Islamic","centile":27,"diff_centiles":-22}],"indicators":[{"text":"How justifiable do you think this is: someone accepting a bribe in the course of their duties?","loading":0.9,"high":"1 — never justifiable","low":"10 — always justifiable"},{"text":"How justifiable do you think this is: cheating on taxes if you have a chance?","loading":0.82,"high":"1 — never justifiable","low":"10 — always justifiable"},{"text":"How justifiable do you think this is: claiming government benefits to which you are not entitled?","loading":0.69,"high":"1 — never justifiable","low":"10 — always justifiable"},{"text":"How justifiable do you think this is: suicide?","loading":0.42,"high":"1 — never justifiable","low":"10 — always justifiable"},{"text":"How important is it for you to live in a country that is governed democratically?","loading":0.38,"high":"10 — absolutely important","low":"1 — not at all important"},{"text":"Having a democratic political system: is that a good or a bad way of governing a country?","loading":0.31,"high":"Very good","low":"Very bad"}],"distribution_summary":{"mean_sd":0.0001,"std_sd":1.0026,"skewness":-0.376,"excess_kurtosis":-0.382,"mode_bin_sd":[0.25,0.5],"mode_bin_proportion":0.09908,"quantiles_sd":{"p05":-1.774,"p10":-1.4,"p25":-0.726,"p50":0.118,"p75":0.761,"p90":1.225,"p95":1.465},"total_probability":1.00001}},{"key":"trust","label":"Trust","low_pole":"Distrusting","high_pole":"Trusting","reliability":0.729,"model_avg_se_sd":0.5206,"user_centile":54,"user_one_se_band":[33,74],"user_z":0.0945,"outside_all_92":false,"countries_below_you":63,"countries_equal_to_you":["Egypt","Iraq"],"countries_above_you":27,"lowest_country":{"country":"Peru","code":"PE","centile":11},"highest_country":{"country":"Denmark","code":"DK","centile":91},"nearest_5":[{"country":"Egypt","code":"EG","zone":"African-Islamic","centile":54,"diff_centiles":0},{"country":"Iraq","code":"IQ","zone":"African-Islamic","centile":54,"diff_centiles":0},{"country":"Argentina","code":"AR","zone":"Latin America","centile":55,"diff_centiles":-1},{"country":"Ethiopia","code":"ET","zone":"African-Islamic","centile":53,"diff_centiles":1},{"country":"Macao","code":"MO","zone":"Confucian","centile":53,"diff_centiles":1}],"indicators":[{"text":"How much do you trust people in your neighbourhood?","loading":0.76,"high":"Trust completely","low":"Do not trust at all"},{"text":"How much do you trust people you know personally?","loading":0.72,"high":"Trust completely","low":"Do not trust at all"},{"text":"How much do you trust people you meet for the first time?","loading":0.67,"high":"Trust completely","low":"Do not trust at all"},{"text":"How important are friends in your life?","loading":0.4,"high":"Very important","low":"Not at all important"}],"distribution_summary":{"mean_sd":0.0001,"std_sd":1.0023,"skewness":-0.002,"excess_kurtosis":0.034,"mode_bin_sd":[-0.25,0],"mode_bin_proportion":0.11226,"quantiles_sd":{"p05":-1.665,"p10":-1.287,"p25":-0.656,"p50":-0.001,"p75":0.642,"p90":1.323,"p95":1.701},"total_probability":0.99999}},{"key":"global","label":"Global identity","low_pole":"Rooted locally","high_pole":"Close to the world","reliability":0.807,"model_avg_se_sd":0.4393,"user_centile":38,"user_one_se_band":[17,49],"user_z":-0.4291,"outside_all_92":false,"countries_below_you":10,"countries_equal_to_you":["Singapore","South Korea"],"countries_above_you":80,"lowest_country":{"country":"Azerbaijan","code":"AZ","centile":16},"highest_country":{"country":"Jordan","code":"JO","centile":86},"nearest_5":[{"country":"Singapore","code":"SG","zone":"West & South Asia","centile":38,"diff_centiles":0},{"country":"South Korea","code":"KR","zone":"Confucian","centile":38,"diff_centiles":0},{"country":"Bangladesh","code":"BD","zone":"African-Islamic","centile":39,"diff_centiles":-1},{"country":"Brazil","code":"BR","zone":"Latin America","centile":37,"diff_centiles":1},{"country":"Indonesia","code":"ID","zone":"African-Islamic","centile":39,"diff_centiles":-1}],"indicators":[{"text":"How close do you feel to the world as a whole?","loading":0.93,"high":"Very close","low":"Not close at all"},{"text":"How close do you feel to your continent (for example Europe, Asia or Africa)?","loading":0.87,"high":"Very close","low":"Not close at all"}],"distribution_summary":{"mean_sd":-0.0025,"std_sd":1.002,"skewness":0.014,"excess_kurtosis":-0.354,"mode_bin_sd":[0.25,0.5],"mode_bin_proportion":0.18705,"quantiles_sd":{"p05":-1.802,"p10":-1.398,"p25":-0.643,"p50":-0.015,"p75":0.541,"p90":1.548,"p95":1.73},"total_probability":1.00003}}],"pca":{"means":[0.000409,-0.000914,0.000117,-0.001681,-0.000701,0.006122],"eigenvalues":[1.098556,0.256794,0.159951,0.113853,0.034677,0.022266],"explained_variance_ratio":[0.651538,0.152301,0.094865,0.067525,0.020566,0.013206],"cumulative_variance_ratio":[0.651538,0.803838,0.898703,0.966228,0.986794,1.0],"components":[[0.586435,0.527746,-0.530421,0.040071,0.30554,-0.035662],[-0.112569,0.293321,0.387356,0.597276,0.363339,0.51234],[-0.258791,0.282398,-0.119762,0.608008,-0.347609,-0.590279],[0.097071,-0.387469,0.174665,0.131891,0.705495,-0.542973],[0.291133,0.465994,0.709167,-0.307506,-0.126188,-0.291015],[0.694456,-0.434069,0.14436,0.400033,-0.374368,0.091091]]},"zones":[{"name":"African-Islamic","n_countries":23,"country_codes":["AL","AZ","BD","EG","ET","ID","IQ","IR","JO","KE","KG","LB","LY","MA","MM","MV","NG","PK","TJ","TN","TR","UZ","ZW"],"centroid_2d":{"x":-0.85,"y":-0.1427},"centroid_z":{"permissive":-0.69008,"gender":-0.59455,"duty":0.78231,"civic":0.08199,"trust":-0.14619,"global":0.19282},"centroid_centiles":{"permissive":27.0,"gender":29.1,"duty":77.1,"civic":49.9,"trust":43.8,"global":57.1},"centroid_pca":{"pc1":-1.18087,"pc2":0.29935,"pc3":-0.09139},"you_inside_2d_hull":false,"you_dist_2d_hull_edge":0.2576,"you_dist_2d_centroid":0.8439,"convex_hull_2d":[[-0.179,-0.201],[-0.146,-0.392],[-0.74,-0.655],[-1.347,-0.23],[-1.465,-0.051],[-1.555,0.222],[-1.275,0.23],[-0.3,0.037]]},{"name":"Catholic Europe","n_countries":15,"country_codes":["AD","AT","CZ","EE","ES","FR","HR","HU","IT","LT","LV","PL","PT","SI","SK"],"centroid_2d":{"x":0.4549,"y":0.1524},"centroid_z":{"permissive":0.46951,"gender":0.3275,"duty":-0.30071,"civic":0.01987,"trust":0.15705,"global":0.09063},"centroid_centiles":{"permissive":67.2,"gender":63.5,"duty":40.2,"civic":47.2,"trust":56.7,"global":52.3},"centroid_pca":{"pc1":0.65403,"pc2":0.04049,"pc3":-0.08424},"you_inside_2d_hull":true,"you_dist_2d_hull_edge":0.0045,"you_dist_2d_centroid":0.4984,"convex_hull_2d":[[0.351,-0.192],[0.059,-0.132],[-0.006,-0.073],[-0.061,0.073],[0.186,0.412],[0.811,0.671],[1.12,0.374],[1.13,0.233]]},{"name":"Confucian","n_countries":7,"country_codes":["CN","HK","JP","KR","MN","MO","TW"],"centroid_2d":{"x":0.1027,"y":-0.062},"centroid_z":{"permissive":0.20307,"gender":-0.29193,"duty":-0.33608,"civic":-0.32842,"trust":-0.06743,"global":-0.3291},"centroid_centiles":{"permissive":57.9,"gender":39.0,"duty":38.9,"civic":36.4,"trust":47.0,"global":38.6},"centroid_pca":{"pc1":0.12206,"pc2":-0.62955,"pc3":-0.07196},"you_inside_2d_hull":false,"you_dist_2d_hull_edge":0.07,"you_dist_2d_centroid":0.2116,"convex_hull_2d":[[0.613,-0.156],[0.257,-0.214],[-0.438,-0.108],[0.252,0.115]]},{"name":"English-speaking","n_countries":6,"country_codes":["AU","CA","GB","NIR","NZ","US"],"centroid_2d":{"x":1.007,"y":0.5575},"centroid_z":{"permissive":0.82229,"gender":0.75211,"duty":-0.87807,"civic":0.04903,"trust":0.5668,"global":-0.12982},"centroid_centiles":{"permissive":78.7,"gender":77.7,"duty":19.0,"civic":47.8,"trust":72.3,"global":45.5},"centroid_pca":{"pc1":1.52547,"pc2":-0.04498,"pc3":0.01894},"you_inside_2d_hull":false,"you_dist_2d_hull_edge":0.7047,"you_dist_2d_centroid":1.145,"convex_hull_2d":[[1.122,0.496],[0.663,0.142],[0.848,0.705],[1.176,0.757],[1.141,0.59]]},{"name":"Latin America","n_countries":14,"country_codes":["AR","BO","BR","CL","CO","EC","GT","MX","NI","PE","PH","PR","UY","VE"],"centroid_2d":{"x":-0.0376,"y":-0.5354},"centroid_z":{"permissive":-0.23408,"gender":0.09458,"duty":-0.06213,"civic":-0.15715,"trust":-0.53817,"global":0.06751},"centroid_centiles":{"permissive":41.6,"gender":55.2,"duty":49.9,"civic":41.6,"trust":30.6,"global":52.4},"centroid_pca":{"pc1":-0.22674,"pc2":-0.22639,"pc3":0.15117},"you_inside_2d_hull":true,"you_dist_2d_hull_edge":0.0581,"you_dist_2d_centroid":0.6296,"convex_hull_2d":[[-0.249,-1.331],[-0.471,-1.134],[-0.683,0.068],[0.53,0.228],[0.759,0.014]]},{"name":"Orthodox Europe","n_countries":14,"country_codes":["AM","BA","BG","BY","CY","GE","GR","KZ","ME","MK","RO","RS","RU","UA"],"centroid_2d":{"x":-0.1093,"y":-0.1394},"centroid_z":{"permissive":-0.14458,"gender":-0.11791,"duty":0.00425,"civic":0.09348,"trust":-0.14209,"global":-0.2246},"centroid_centiles":{"permissive":45.1,"gender":46.6,"duty":52.4,"civic":50.1,"trust":43.9,"global":41.9},"centroid_pca":{"pc1":-0.18012,"pc2":-0.12914,"pc3":0.24719},"you_inside_2d_hull":true,"you_dist_2d_hull_edge":0.0021,"you_dist_2d_centroid":0.2436,"convex_hull_2d":[[0.235,-0.212],[-0.262,-0.637],[-0.897,-0.1],[-0.25,0.167],[0.098,0.05],[0.277,-0.088]]},{"name":"Protestant Europe","n_countries":8,"country_codes":["CH","DE","DK","FI","IS","NL","NO","SE"],"centroid_2d":{"x":1.1983,"y":0.9609},"centroid_z":{"permissive":1.0907,"gender":1.06662,"duty":-0.75359,"civic":0.25152,"trust":0.96202,"global":0.22682},"centroid_centiles":{"permissive":85.1,"gender":83.6,"duty":23.4,"civic":55.1,"trust":82.2,"global":56.8},"centroid_pca":{"pc1":1.89898,"pc2":0.51254,"pc3":-0.2014},"you_inside_2d_hull":false,"you_dist_2d_hull_edge":0.9408,"you_dist_2d_centroid":1.5115,"convex_hull_2d":[[1.348,0.818],[0.855,0.384],[0.939,0.916],[1.266,1.454],[1.616,1.333]]},{"name":"West & South Asia","n_countries":5,"country_codes":["IN","MY","SG","TH","VN"],"centroid_2d":{"x":-0.3118,"y":-0.031},"centroid_z":{"permissive":-0.18254,"gender":-0.39949,"duty":0.19763,"civic":-0.29089,"trust":-0.03178,"global":-0.35278},"centroid_centiles":{"permissive":43.6,"gender":34.6,"duty":58.8,"civic":37.6,"trust":48.6,"global":37.4},"centroid_pca":{"pc1":-0.43069,"pc2":-0.38772,"pc3":-0.04205},"you_inside_2d_hull":false,"you_dist_2d_hull_edge":0.0515,"you_dist_2d_centroid":0.2992,"convex_hull_2d":[[0.095,-0.106],[-0.275,-0.186],[-0.944,0.171],[-0.128,0.107]]}],"countries":[{"code":"AD","name":"Andorra","zone":"Catholic Europe","map_2d":{"x":1.031,"y":0.197},"centiles":{"permissive":81,"gender":80,"duty":24,"civic":58,"trust":59,"global":66},"z":{"permissive":0.89715,"gender":0.86533,"duty":-0.72242,"civic":0.32866,"trust":0.19992,"global":0.39344},"distance_2d":1.076,"distance_6d":3.7705,"rank_2d":68,"rank_6d":78,"rank_shift_6d_minus_2d":10,"q44":null,"pca":{"pc1":1.427,"pc2":0.3419,"pc3":0.00158},"derived_centiles":{"map_x":89.7,"pc1":85.3,"pc2":76.6,"pc3":47.3}},{"code":"AL","name":"Albania","zone":"African-Islamic","map_2d":{"x":-0.248,"y":-0.338},"centiles":{"permissive":39,"gender":71,"duty":78,"civic":83,"trust":35,"global":17},"z":{"permissive":-0.30034,"gender":0.46715,"duty":0.73752,"civic":0.98655,"trust":-0.35417,"global":-0.79193},"distance_2d":0.4796,"distance_6d":4.4149,"rank_2d":35,"rank_6d":90,"rank_shift_6d_minus_2d":55,"q44":{"kind":"farthest","rank_from_farthest":5,"distance_displayed":10.2},"pca":{"pc1":-0.36043,"pc2":0.50973,"pc3":1.3165},"derived_centiles":{"map_x":35.3,"pc1":39.7,"pc2":84.2,"pc3":99.5}},{"code":"AM","name":"Armenia","zone":"Orthodox Europe","map_2d":{"x":-0.414,"y":-0.23},"centiles":{"permissive":29,"gender":34,"duty":53,"civic":53,"trust":40,"global":40},"z":{"permissive":-0.58868,"gender":-0.40074,"duty":0.01292,"civic":0.19922,"trust":-0.22333,"global":-0.29493},"distance_2d":0.4949,"distance_6d":3.1895,"rank_2d":38,"rank_6d":33,"rank_shift_6d_minus_2d":-5,"q44":null,"pca":{"pc1":-0.6125,"pc2":-0.16114,"pc3":0.41525},"derived_centiles":{"map_x":24.5,"pc1":28.8,"pc2":40.8,"pc3":87.5}},{"code":"AR","name":"Argentina","zone":"Latin America","map_2d":{"x":0.442,"y":0.119},"centiles":{"permissive":56,"gender":71,"duty":32,"civic":44,"trust":55,"global":50},"z":{"permissive":0.15264,"gender":0.46715,"duty":-0.50145,"civic":-0.05038,"trust":0.11078,"global":-0.01517},"distance_2d":0.4827,"distance_6d":3.2592,"rank_2d":36,"rank_6d":37,"rank_shift_6d_minus_2d":1,"q44":null,"pca":{"pc1":0.6352,"pc2":-0.07362,"pc3":0.09706},"derived_centiles":{"map_x":75.5,"pc1":75.5,"pc2":45.1,"pc3":57.1}},{"code":"AT","name":"Austria","zone":"Catholic Europe","map_2d":{"x":0.746,"y":0.589},"centiles":{"permissive":76,"gender":76,"duty":35,"civic":52,"trust":74,"global":52},"z":{"permissive":0.71247,"gender":0.67245,"duty":-0.42583,"civic":0.17225,"trust":0.60898,"global":0.07581},"distance_2d":0.9288,"distance_6d":3.5605,"rank_2d":59,"rank_6d":62,"rank_shift_6d_minus_2d":3,"q44":null,"pca":{"pc1":1.18964,"pc2":0.31348,"pc3":-0.09043},"derived_centiles":{"map_x":82.1,"pc1":82.1,"pc2":75.5,"pc3":40.8}},{"code":"AU","name":"Australia","zone":"English-speaking","map_2d":{"x":1.1,"y":0.56},"centiles":{"permissive":83,"gender":80,"duty":21,"civic":53,"trust":73,"global":43},"z":{"permissive":0.97422,"gender":0.86533,"duty":-0.81371,"civic":0.19922,"trust":0.57557,"global":-0.19906},"distance_2d":1.2315,"distance_6d":3.6383,"rank_2d":80,"rank_6d":71,"rank_shift_6d_minus_2d":-9,"q44":null,"pca":{"pc1":1.65134,"pc2":0.05348,"pc3":0.13303},"derived_centiles":{"map_x":91.8,"pc1":91.8,"pc2":52.7,"pc3":62.5}},{"code":"AZ","name":"Azerbaijan","zone":"African-Islamic","map_2d":{"x":-0.462,"y":-0.304},"centiles":{"permissive":43,"gender":26,"duty":65,"civic":42,"trust":37,"global":16},"z":{"permissive":-0.19185,"gender":-0.63531,"duty":0.31207,"civic":-0.11279,"trust":-0.29938,"global":-0.89742},"distance_2d":0.5802,"distance_6d":2.919,"rank_2d":43,"rank_6d":18,"rank_shift_6d_minus_2d":-25,"q44":null,"pca":{"pc1":-0.6765,"pc2":-0.6814,"pc3":0.40285},"derived_centiles":{"map_x":23.4,"pc1":26.6,"pc2":9.2,"pc3":85.3}},{"code":"BA","name":"Bosnia","zone":"Orthodox Europe","map_2d":{"x":-0.076,"y":-0.156},"centiles":{"permissive":41,"gender":59,"duty":56,"civic":63,"trust":43,"global":52},"z":{"permissive":-0.24573,"gender":0.15314,"duty":0.08539,"civic":0.45483,"trust":-0.15652,"global":0.07581},"distance_2d":0.2528,"distance_6d":3.6125,"rank_2d":16,"rank_6d":68,"rank_shift_6d_minus_2d":52,"q44":null,"pca":{"pc1":-0.14008,"pc2":0.35768,"pc3":0.38758},"derived_centiles":{"map_x":46.2,"pc1":46.2,"pc2":78.8,"pc3":84.2}},{"code":"BD","name":"Bangladesh","zone":"African-Islamic","map_2d":{"x":-1.267,"y":-0.194},"centiles":{"permissive":18,"gender":18,"duty":86,"civic":47,"trust":41,"global":39},"z":{"permissive":-0.99497,"gender":-0.91978,"duty":1.14423,"civic":0.03737,"trust":-0.20106,"global":-0.33729},"distance_2d":1.2603,"distance_6d":3.6595,"rank_2d":81,"rank_6d":72,"rank_shift_6d_minus_2d":-9,"q44":null,"pca":{"pc1":-1.72292,"pc2":0.06029,"pc3":0.15719},"derived_centiles":{"map_x":2.7,"pc1":2.7,"pc2":54.9,"pc3":66.8}},{"code":"BG","name":"Bulgaria","zone":"Orthodox Europe","map_2d":{"x":-0.094,"y":0.01},"centiles":{"permissive":56,"gender":48,"duty":65,"civic":58,"trust":50,"global":50},"z":{"permissive":0.15264,"gender":-0.07811,"duty":0.31207,"civic":0.32866,"trust":-0.00063,"global":-0.01517},"distance_2d":0.1,"distance_6d":3.3794,"rank_2d":2,"rank_6d":47,"rank_shift_6d_minus_2d":45,"q44":null,"pca":{"pc1":-0.10292,"pc2":0.26748,"pc3":0.11484},"derived_centiles":{"map_x":45.1,"pc1":48.4,"pc2":74.5,"pc3":59.2}},{"code":"BO","name":"Bolivia","zone":"Latin America","map_2d":{"x":-0.397,"y":-1.043},"centiles":{"permissive":30,"gender":43,"duty":62,"civic":37,"trust":15,"global":54},"z":{"permissive":-0.5558,"gender":-0.18422,"duty":0.23032,"civic":-0.27219,"trust":-1.04012,"global":0.1824},"distance_2d":1.1919,"distance_6d":3.376,"rank_2d":77,"rank_6d":46,"rank_shift_6d_minus_2d":-31,"q44":{"kind":"farthest","rank_from_farthest":2,"distance_displayed":10.3},"pca":{"pc1":-0.87973,"pc2":-0.3509,"pc3":0.15739},"derived_centiles":{"map_x":25.5,"pc1":19.0,"pc2":25.5,"pc3":67.9}},{"code":"BR","name":"Brazil","zone":"Latin America","map_2d":{"x":0.128,"y":-0.566},"centiles":{"permissive":41,"gender":59,"duty":35,"civic":50,"trust":28,"global":37},"z":{"permissive":-0.24573,"gender":0.15314,"duty":-0.42583,"civic":0.1183,"trust":-0.5559,"global":-0.42201},"distance_2d":0.6812,"distance_6d":3.2683,"rank_2d":49,"rank_6d":38,"rank_shift_6d_minus_2d":-11,"q44":null,"pca":{"pc1":0.01333,"pc2":-0.44151,"pc3":0.67688},"derived_centiles":{"map_x":59.2,"pc1":52.7,"pc2":20.1,"pc3":97.3}},{"code":"BY","name":"Belarus","zone":"Orthodox Europe","map_2d":{"x":0.061,"y":-0.068},"centiles":{"permissive":58,"gender":42,"duty":47,"civic":35,"trust":47,"global":32},"z":{"permissive":0.20457,"gender":-0.20544,"duty":-0.13039,"civic":-0.34584,"trust":-0.06744,"global":-0.54446},"distance_2d":0.1911,"distance_6d":2.6802,"rank_2d":10,"rank_6d":13,"rank_shift_6d_minus_2d":3,"q44":{"kind":"closest","rank":5,"distance_displayed":8.6,"distance_implied":8.645,"more_typical_than_pct_of_natives":2},"pca":{"pc1":0.06647,"pc2":-0.64542,"pc3":0.04398},"derived_centiles":{"map_x":56.0,"pc1":56.0,"pc2":10.3,"pc3":52.7}},{"code":"CA","name":"Canada","zone":"English-speaking","map_2d":{"x":1.083,"y":0.529},"centiles":{"permissive":83,"gender":77,"duty":16,"civic":36,"trust":72,"global":52},"z":{"permissive":0.97422,"gender":0.71684,"duty":-0.97287,"civic":-0.30902,"trust":0.54215,"global":0.07581},"distance_2d":1.2043,"distance_6d":3.2721,"rank_2d":79,"rank_6d":39,"rank_shift_6d_minus_2d":-40,"q44":{"kind":"closest","rank":9,"distance_displayed":8.7,"distance_implied":null,"more_typical_than_pct_of_natives":2},"pca":{"pc1":1.61702,"pc2":-0.2266,"pc3":-0.34949},"derived_centiles":{"map_x":90.8,"pc1":89.7,"pc2":34.2,"pc3":16.8}},{"code":"CH","name":"Switzerland","zone":"Protestant Europe","map_2d":{"x":0.993,"y":0.553},"centiles":{"permissive":81,"gender":78,"duty":23,"civic":46,"trust":72,"global":55},"z":{"permissive":0.89715,"gender":0.76295,"duty":-0.75005,"civic":0.0104,"trust":0.54215,"global":0.2357},"distance_2d":1.1304,"distance_6d":3.51,"rank_2d":73,"rank_6d":58,"rank_shift_6d_minus_2d":-15,"q44":null,"pca":{"pc1":1.48507,"pc2":0.15461,"pc3":-0.24338},"derived_centiles":{"map_x":86.4,"pc1":88.6,"pc2":66.8,"pc3":27.7}},{"code":"CL","name":"Chile","zone":"Latin America","map_2d":{"x":0.207,"y":-0.297},"centiles":{"permissive":57,"gender":52,"duty":39,"civic":33,"trust":37,"global":51},"z":{"permissive":0.17861,"gender":0.00667,"duty":-0.32517,"civic":-0.41949,"trust":-0.29938,"global":0.02252},"distance_2d":0.4627,"distance_6d":2.7906,"rank_2d":33,"rank_6d":15,"rank_shift_6d_minus_2d":-18,"q44":null,"pca":{"pc1":0.17246,"pc2":-0.4935,"pc3":-0.1649},"derived_centiles":{"map_x":64.7,"pc1":61.4,"pc2":15.8,"pc3":34.2}},{"code":"CN","name":"China","zone":"Confucian","map_2d":{"x":-0.353,"y":-0.077},"centiles":{"permissive":42,"gender":33,"duty":61,"civic":47,"trust":46,"global":41},"z":{"permissive":-0.21879,"gender":-0.42629,"duty":0.20616,"civic":0.03737,"trust":-0.08971,"global":-0.25257},"distance_2d":0.3567,"distance_6d":3.0199,"rank_2d":25,"rank_6d":23,"rank_shift_6d_minus_2d":-2,"q44":null,"pca":{"pc1":-0.47874,"pc2":-0.16184,"pc3":0.11931},"derived_centiles":{"map_x":29.9,"pc1":32.1,"pc2":39.7,"pc3":60.3}},{"code":"CO","name":"Colombia","zone":"Latin America","map_2d":{"x":-0.176,"y":-0.723},"centiles":{"permissive":33,"gender":52,"duty":50,"civic":47,"trust":23,"global":52},"z":{"permissive":-0.46437,"gender":0.00667,"duty":-0.05881,"civic":0.03737,"trust":-0.72254,"global":0.07581},"distance_2d":0.8284,"distance_6d":3.3837,"rank_2d":56,"rank_6d":48,"rank_shift_6d_minus_2d":-8,"q44":null,"pca":{"pc1":-0.45877,"pc2":-0.17152,"pc3":0.36301},"derived_centiles":{"map_x":40.8,"pc1":35.3,"pc2":37.5,"pc3":77.7}},{"code":"CY","name":"Cyprus","zone":"Orthodox Europe","map_2d":{"x":-0.152,"y":-0.087},"centiles":{"permissive":42,"gender":52,"duty":59,"civic":62,"trust":46,"global":43},"z":{"permissive":-0.21879,"gender":0.00667,"duty":0.15785,"civic":0.42959,"trust":-0.08971,"global":-0.19906},"distance_2d":0.213,"distance_6d":3.4946,"rank_2d":11,"rank_6d":57,"rank_shift_6d_minus_2d":46,"q44":null,"pca":{"pc1":-0.21081,"pc2":0.20813,"pc3":0.45425},"derived_centiles":{"map_x":42.9,"pc1":44.0,"pc2":70.1,"pc3":90.8}},{"code":"CZ","name":"Czechia","zone":"Catholic Europe","map_2d":{"x":0.403,"y":0.208},"centiles":{"permissive":76,"gender":47,"duty":39,"civic":33,"trust":60,"global":51},"z":{"permissive":0.71247,"gender":-0.09933,"duty":-0.32517,"civic":-0.41949,"trust":0.2222,"global":0.02252},"distance_2d":0.4574,"distance_6d":2.6299,"rank_2d":32,"rank_6d":11,"rank_shift_6d_minus_2d":-21,"q44":{"kind":"closest","rank":2,"distance_displayed":8.6,"distance_implied":8.602,"more_typical_than_pct_of_natives":2},"pca":{"pc1":0.58895,"pc2":-0.39518,"pc3":-0.5143},"derived_centiles":{"map_x":74.5,"pc1":74.5,"pc2":23.4,"pc3":11.4}},{"code":"DE","name":"Germany","zone":"Protestant Europe","map_2d":{"x":0.918,"y":0.473},"centiles":{"permissive":79,"gender":80,"duty":29,"civic":59,"trust":70,"global":56},"z":{"permissive":0.82008,"gender":0.86533,"duty":-0.58431,"civic":0.3539,"trust":0.48054,"global":0.25978},"distance_2d":1.0302,"distance_6d":3.7949,"rank_2d":67,"rank_6d":79,"rank_shift_6d_minus_2d":12,"q44":null,"pca":{"pc1":1.40007,"pc2":0.45262,"pc3":0.00167},"derived_centiles":{"map_x":85.3,"pc1":84.2,"pc2":83.2,"pc3":48.4}},{"code":"DK","name":"Denmark","zone":"Protestant Europe","map_2d":{"x":1.232,"y":1.374},"centiles":{"permissive":90,"gender":84,"duty":31,"civic":62,"trust":91,"global":54},"z":{"permissive":1.33187,"gender":1.07674,"duty":-0.52907,"civic":0.42959,"trust":1.38879,"global":0.1824},"distance_2d":1.8044,"distance_6d":4.2305,"rank_2d":91,"rank_6d":87,"rank_shift_6d_minus_2d":-4,"q44":null,"pca":{"pc1":2.06577,"pc2":0.814,"pc3":-0.30171},"derived_centiles":{"map_x":95.1,"pc1":97.3,"pc2":92.9,"pc3":22.3}},{"code":"EC","name":"Ecuador","zone":"Latin America","map_2d":{"x":-0.333,"y":-1.002},"centiles":{"permissive":33,"gender":48,"duty":63,"civic":37,"trust":16,"global":51},"z":{"permissive":-0.46437,"gender":-0.07811,"duty":0.25526,"civic":-0.27219,"trust":-0.99396,"global":0.02252},"distance_2d":1.1347,"distance_6d":3.3757,"rank_2d":74,"rank_6d":45,"rank_shift_6d_minus_2d":-29,"q44":null,"pca":{"pc1":-0.76354,"pc2":-0.38555,"pc3":0.23904},"derived_centiles":{"map_x":31.0,"pc1":24.5,"pc2":24.5,"pc3":72.3}},{"code":"EE","name":"Estonia","zone":"Catholic Europe","map_2d":{"x":0.48,"y":0.241},"centiles":{"permissive":70,"gender":63,"duty":36,"civic":57,"trust":61,"global":44},"z":{"permissive":0.52182,"gender":0.23684,"duty":-0.40066,"civic":0.30343,"trust":0.24448,"global":-0.17279},"distance_2d":0.5404,"distance_6d":3.2572,"rank_2d":39,"rank_6d":36,"rank_shift_6d_minus_2d":-3,"q44":null,"pca":{"pc1":0.73735,"pc2":0.03546,"pc3":0.18609},"derived_centiles":{"map_x":76.6,"pc1":77.7,"pc2":49.5,"pc3":70.1}},{"code":"EG","name":"Egypt","zone":"African-Islamic","map_2d":{"x":-1.137,"y":0.091},"centiles":{"permissive":28,"gender":20,"duty":89,"civic":68,"trust":54,"global":72},"z":{"permissive":-0.62157,"gender":-0.84452,"duty":1.33327,"civic":0.58173,"trust":0.0885,"global":0.47363},"distance_2d":1.097,"distance_6d":4.0423,"rank_2d":72,"rank_6d":82,"rank_shift_6d_minus_2d":10,"q44":null,"pca":{"pc1":-1.48313,"pc2":0.95936,"pc3":-0.18918},"derived_centiles":{"map_x":7.1,"pc1":8.2,"pc2":94.0,"pc3":33.2}},{"code":"ES","name":"Spain","zone":"Catholic Europe","map_2d":{"x":0.829,"y":0.45},"centiles":{"permissive":76,"gender":80,"duty":33,"civic":36,"trust":69,"global":57},"z":{"permissive":0.71247,"gender":0.86533,"duty":-0.47615,"civic":-0.30902,"trust":0.4542,"global":0.27315},"distance_2d":0.9391,"distance_6d":3.4917,"rank_2d":61,"rank_6d":56,"rank_shift_6d_minus_2d":-5,"q44":null,"pca":{"pc1":1.24451,"pc2":0.10797,"pc3":-0.38522},"derived_centiles":{"map_x":83.2,"pc1":83.2,"pc2":61.4,"pc3":14.7}},{"code":"ET","name":"Ethiopia","zone":"African-Islamic","map_2d":{"x":-1.022,"y":0.064},"centiles":{"permissive":15,"gender":45,"duty":87,"civic":84,"trust":53,"global":41},"z":{"permissive":-1.13018,"gender":-0.14177,"duty":1.20212,"civic":1.01803,"trust":0.06622,"global":-0.25257},"distance_2d":0.9824,"distance_6d":4.5859,"rank_2d":64,"rank_6d":92,"rank_shift_6d_minus_2d":28,"q44":{"kind":"farthest","rank_from_farthest":3,"distance_displayed":10.3},"pca":{"pc1":-1.30439,"pc2":1.05237,"pc3":0.85829},"derived_centiles":{"map_x":10.3,"pc1":12.5,"pc2":96.2,"pc3":98.4}},{"code":"FI","name":"Finland","zone":"Protestant Europe","map_2d":{"x":0.994,"y":0.947},"centiles":{"permissive":82,"gender":79,"duty":26,"civic":54,"trust":83,"global":51},"z":{"permissive":0.93568,"gender":0.81414,"duty":-0.66718,"civic":0.2262,"trust":0.95562,"global":0.02252},"distance_2d":1.3404,"distance_6d":3.7192,"rank_2d":85,"rank_6d":76,"rank_shift_6d_minus_2d":-9,"q44":null,"pca":{"pc1":1.6333,"pc2":0.36728,"pc3":-0.13551},"derived_centiles":{"map_x":87.5,"pc1":90.8,"pc2":79.9,"pc3":37.5}},{"code":"FR","name":"France","zone":"Catholic Europe","map_2d":{"x":1.022,"y":0.324},"centiles":{"permissive":83,"gender":82,"duty":31,"civic":38,"trust":64,"global":59},"z":{"permissive":0.97422,"gender":0.9677,"duty":-0.52907,"civic":-0.2376,"trust":0.3225,"global":0.29988},"distance_2d":1.0866,"distance_6d":3.6015,"rank_2d":70,"rank_6d":67,"rank_shift_6d_minus_2d":-3,"q44":null,"pca":{"pc1":1.44177,"pc2":0.09654,"pc3":-0.34429},"derived_centiles":{"map_x":88.6,"pc1":87.5,"pc2":59.2,"pc3":17.9}},{"code":"GB","name":"United Kingdom","zone":"English-speaking","map_2d":{"x":1.131,"y":0.709},"centiles":{"permissive":83,"gender":79,"duty":17,"civic":50,"trust":77,"global":43},"z":{"permissive":0.97422,"gender":0.81414,"duty":-0.94104,"civic":0.1183,"trust":0.70924,"global":-0.19906},"distance_2d":1.3226,"distance_6d":3.5606,"rank_2d":83,"rank_6d":63,"rank_shift_6d_minus_2d":-20,"q44":null,"pca":{"pc1":1.72946,"pc2":-0.01062,"pc3":0.03815},"derived_centiles":{"map_x":94.0,"pc1":94.0,"pc2":46.2,"pc3":50.5}},{"code":"GE","name":"Georgia","zone":"Orthodox Europe","map_2d":{"x":-0.786,"y":-0.131},"centiles":{"permissive":21,"gender":34,"duty":75,"civic":59,"trust":44,"global":32},"z":{"permissive":-0.87439,"gender":-0.40074,"duty":0.62589,"civic":0.3539,"trust":-0.13425,"global":-0.54446},"distance_2d":0.7792,"distance_6d":3.6739,"rank_2d":54,"rank_6d":74,"rank_shift_6d_minus_2d":20,"q44":null,"pca":{"pc1":-1.06287,"pc2":0.10536,"pc3":0.62615},"derived_centiles":{"map_x":14.7,"pc1":16.8,"pc2":60.3,"pc3":96.2}},{"code":"GR","name":"Greece","zone":"Orthodox Europe","map_2d":{"x":0.209,"y":-0.121},"centiles":{"permissive":56,"gender":62,"duty":47,"civic":58,"trust":44,"global":45},"z":{"permissive":0.15264,"gender":0.21591,"duty":-0.13039,"civic":0.32866,"trust":-0.13425,"global":-0.14652},"distance_2d":0.3291,"distance_6d":3.3872,"rank_2d":21,"rank_6d":49,"rank_shift_6d_minus_2d":28,"q44":null,"pca":{"pc1":0.25081,"pc2":0.06649,"pc3":0.37484},"derived_centiles":{"map_x":65.8,"pc1":65.8,"pc2":57.1,"pc3":82.1}},{"code":"GT","name":"Guatemala","zone":"Latin America","map_2d":{"x":0.035,"y":-0.474},"centiles":{"permissive":42,"gender":58,"duty":45,"civic":37,"trust":31,"global":44},"z":{"permissive":-0.21879,"gender":0.13222,"duty":-0.17811,"civic":-0.27219,"trust":-0.46376,"global":-0.17279},"distance_2d":0.5731,"distance_6d":3.1064,"rank_2d":42,"rank_6d":27,"rank_shift_6d_minus_2d":-15,"q44":null,"pca":{"pc1":-0.10969,"pc2":-0.42679,"pc3":0.21777},"derived_centiles":{"map_x":53.8,"pc1":47.3,"pc2":22.3,"pc3":71.2}},{"code":"HK","name":"Hong Kong","zone":"Confucian","map_2d":{"x":0.214,"y":-0.171},"centiles":{"permissive":61,"gender":41,"duty":33,"civic":35,"trust":42,"global":40},"z":{"permissive":0.28269,"gender":-0.22666,"duty":-0.47615,"civic":-0.34584,"trust":-0.17879,"global":-0.29493},"distance_2d":0.3672,"distance_6d":2.5355,"rank_2d":27,"rank_6d":6,"rank_shift_6d_minus_2d":-21,"q44":null,"pca":{"pc1":0.24156,"pc2":-0.70699,"pc3":-0.0494},"derived_centiles":{"map_x":67.9,"pc1":64.7,"pc2":7.1,"pc3":42.9}},{"code":"HR","name":"Croatia","zone":"Catholic Europe","map_2d":{"x":0.335,"y":-0.006},"centiles":{"permissive":54,"gender":70,"duty":41,"civic":59,"trust":50,"global":49},"z":{"permissive":0.10071,"gender":0.43769,"duty":-0.27484,"civic":0.3539,"trust":-0.00063,"global":-0.04144},"distance_2d":0.3882,"distance_6d":3.5284,"rank_2d":30,"rank_6d":59,"rank_shift_6d_minus_2d":29,"q44":null,"pca":{"pc1":0.4521,"pc2":0.19889,"pc3":0.37508},"derived_centiles":{"map_x":72.3,"pc1":72.3,"pc2":69.0,"pc3":83.2}},{"code":"HU","name":"Hungary","zone":"Catholic Europe","map_2d":{"x":0.242,"y":0.357},"centiles":{"permissive":64,"gender":59,"duty":50,"civic":54,"trust":66,"global":54},"z":{"permissive":0.36111,"gender":0.15314,"duty":-0.05881,"civic":0.2262,"trust":0.37518,"global":0.1824},"distance_2d":0.3855,"distance_6d":3.3257,"rank_2d":29,"rank_6d":43,"rank_shift_6d_minus_2d":14,"q44":{"kind":"closest","rank":10,"distance_displayed":8.8,"distance_implied":null,"more_typical_than_pct_of_natives":2},"pca":{"pc1":0.44178,"pc2":0.34475,"pc3":-0.13895},"derived_centiles":{"map_x":70.1,"pc1":71.2,"pc2":77.7,"pc3":36.4}},{"code":"ID","name":"Indonesia","zone":"African-Islamic","map_2d":{"x":-0.778,"y":-0.573},"centiles":{"permissive":18,"gender":23,"duty":60,"civic":42,"trust":27,"global":39},"z":{"permissive":-0.99497,"gender":-0.73395,"duty":0.18201,"civic":-0.11279,"trust":-0.58923,"global":-0.33729},"distance_2d":0.9948,"distance_6d":3.1718,"rank_2d":65,"rank_6d":32,"rank_shift_6d_minus_2d":-33,"q44":null,"pca":{"pc1":-1.23909,"pc2":-0.48865,"pc3":0.36854},"derived_centiles":{"map_x":15.8,"pc1":13.6,"pc2":17.9,"pc3":81.0}},{"code":"IN","name":"India","zone":"West & South Asia","map_2d":{"x":-0.849,"y":0.123},"centiles":{"permissive":28,"gender":29,"duty":82,"civic":48,"trust":56,"global":52},"z":{"permissive":-0.62157,"gender":-0.53666,"duty":0.9271,"civic":0.06435,"trust":0.13307,"global":0.07581},"distance_2d":0.8095,"distance_6d":3.547,"rank_2d":55,"rank_6d":60,"rank_shift_6d_minus_2d":5,"q44":null,"pca":{"pc1":-1.09815,"pc2":0.39569,"pc3":-0.14884},"derived_centiles":{"map_x":13.6,"pc1":15.8,"pc2":82.1,"pc3":35.3}},{"code":"IQ","name":"Iraq","zone":"African-Islamic","map_2d":{"x":-1.054,"y":0.097},"centiles":{"permissive":30,"gender":19,"duty":86,"civic":29,"trust":54,"global":58},"z":{"permissive":-0.5558,"gender":-0.88215,"duty":1.14423,"civic":-0.57053,"trust":0.0885,"global":0.28651},"distance_2d":1.014,"distance_6d":3.2832,"rank_2d":66,"rank_6d":40,"rank_shift_6d_minus_2d":-26,"q44":null,"pca":{"pc1":-1.40365,"pc2":0.08361,"pc3":-0.78432},"derived_centiles":{"map_x":9.2,"pc1":9.2,"pc2":58.2,"pc3":1.6}},{"code":"IR","name":"Iran","zone":"African-Islamic","map_2d":{"x":-0.576,"y":-0.058},"centiles":{"permissive":32,"gender":26,"duty":64,"civic":44,"trust":47,"global":56},"z":{"permissive":-0.49171,"gender":-0.63531,"duty":0.28367,"civic":-0.05038,"trust":-0.06744,"global":0.25978},"distance_2d":0.5571,"distance_6d":3.0666,"rank_2d":40,"rank_6d":26,"rank_shift_6d_minus_2d":-14,"q44":null,"pca":{"pc1":-0.80518,"pc2":0.05577,"pc3":-0.24189},"derived_centiles":{"map_x":20.1,"pc1":23.4,"pc2":53.8,"pc3":28.8}},{"code":"IS","name":"Iceland","zone":"Protestant Europe","map_2d":{"x":1.305,"y":0.86},"centiles":{"permissive":84,"gender":86,"duty":16,"civic":60,"trust":81,"global":56},"z":{"permissive":1.01612,"gender":1.18885,"duty":-0.97287,"civic":0.37913,"trust":0.86959,"global":0.25978},"distance_2d":1.5478,"distance_6d":4.0875,"rank_2d":88,"rank_6d":83,"rank_shift_6d_minus_2d":-5,"q44":null,"pca":{"pc1":2.01176,"pc2":0.53137,"pc3":-0.03106},"derived_centiles":{"map_x":97.3,"pc1":95.1,"pc2":85.3,"pc3":45.1}},{"code":"IT","name":"Italy","zone":"Catholic Europe","map_2d":{"x":0.322,"y":-0.011},"centiles":{"permissive":64,"gender":68,"duty":51,"civic":52,"trust":50,"global":50},"z":{"permissive":0.36111,"gender":0.37877,"duty":-0.03495,"civic":0.17225,"trust":-0.00063,"global":-0.01517},"distance_2d":0.377,"distance_6d":3.422,"rank_2d":28,"rank_6d":51,"rank_shift_6d_minus_2d":23,"q44":null,"pca":{"pc1":0.43826,"pc2":0.15018,"pc3":0.13637},"derived_centiles":{"map_x":71.2,"pc1":70.1,"pc2":65.8,"pc3":63.6}},{"code":"JO","name":"Jordan","zone":"African-Islamic","map_2d":{"x":-1.229,"y":-0.006},"centiles":{"permissive":22,"gender":22,"duty":90,"civic":54,"trust":50,"global":86},"z":{"permissive":-0.8342,"gender":-0.76927,"duty":1.40427,"civic":0.2262,"trust":-0.00063,"global":1.1841},"distance_2d":1.1932,"distance_6d":4.2174,"rank_2d":78,"rank_6d":86,"rank_shift_6d_minus_2d":8,"q44":null,"pca":{"pc1":-1.67259,"pc2":1.15214,"pc3":-0.72596},"derived_centiles":{"map_x":3.8,"pc1":3.8,"pc2":98.4,"pc3":2.7}},{"code":"JP","name":"Japan","zone":"Confucian","map_2d":{"x":0.531,"y":-0.119},"centiles":{"permissive":73,"gender":52,"duty":25,"civic":53,"trust":44,"global":27},"z":{"permissive":0.61714,"gender":0.00667,"duty":-0.6948,"civic":0.19922,"trust":-0.13425,"global":-0.61484},"distance_2d":0.6095,"distance_6d":2.953,"rank_2d":44,"rank_6d":19,"rank_shift_6d_minus_2d":-25,"q44":{"kind":"closest","rank":3,"distance_displayed":8.6,"distance_implied":8.624,"more_typical_than_pct_of_natives":1},"pca":{"pc1":0.72367,"pc2":-0.58305,"pc3":0.46088},"derived_centiles":{"map_x":77.7,"pc1":76.6,"pc2":13.6,"pc3":91.8}},{"code":"KE","name":"Kenya","zone":"African-Islamic","map_2d":{"x":-0.277,"y":-0.168},"centiles":{"permissive":42,"gender":51,"duty":69,"civic":30,"trust":42,"global":53},"z":{"permissive":-0.21879,"gender":-0.01445,"duty":0.42568,"civic":-0.53164,"trust":-0.17879,"global":0.12911},"distance_2d":0.3534,"distance_6d":3.1584,"rank_2d":23,"rank_6d":30,"rank_shift_6d_minus_2d":7,"q44":null,"pca":{"pc1":-0.44146,"pc2":-0.13268,"pc3":-0.33097},"derived_centiles":{"map_x":33.2,"pc1":36.4,"pc2":41.8,"pc3":19.0}},{"code":"KG","name":"Kyrgyzstan","zone":"African-Islamic","map_2d":{"x":-1.17,"y":-0.057},"centiles":{"permissive":17,"gender":17,"duty":80,"civic":53,"trust":47,"global":77},"z":{"permissive":-1.03961,"gender":-0.95741,"duty":0.83045,"civic":0.19922,"trust":-0.06744,"global":0.62038},"distance_2d":1.14,"distance_6d":3.7005,"rank_2d":75,"rank_6d":75,"rank_shift_6d_minus_2d":0,"q44":null,"pca":{"pc1":-1.58936,"pc2":0.5686,"pc3":-0.31764},"derived_centiles":{"map_x":6.0,"pc1":4.9,"pc2":86.4,"pc3":20.1}},{"code":"KR","name":"South Korea","zone":"Confucian","map_2d":{"x":-0.01,"y":-0.118},"centiles":{"permissive":58,"gender":27,"duty":38,"civic":28,"trust":45,"global":38},"z":{"permissive":0.20457,"gender":-0.60243,"duty":-0.35033,"civic":-0.60942,"trust":-0.11198,"global":-0.37965},"distance_2d":0.2143,"distance_6d":2.1713,"rank_2d":12,"rank_6d":2,"rank_shift_6d_minus_2d":-10,"q44":null,"pca":{"pc1":-0.05643,"pc2":-0.93623,"pc3":-0.28384},"derived_centiles":{"map_x":48.4,"pc1":49.5,"pc2":2.7,"pc3":23.4}},{"code":"KZ","name":"Kazakhstan","zone":"Orthodox Europe","map_2d":{"x":-0.243,"y":-0.246},"centiles":{"permissive":43,"gender":31,"duty":49,"civic":34,"trust":39,"global":49},"z":{"permissive":-0.19185,"gender":-0.47739,"duty":-0.08267,"civic":-0.38267,"trust":-0.2456,"global":-0.04144},"distance_2d":0.3961,"distance_6d":2.649,"rank_2d":31,"rank_6d":12,"rank_shift_6d_minus_2d":-19,"q44":null,"pca":{"pc1":-0.40869,"pc2":-0.49109,"pc3":-0.19332},"derived_centiles":{"map_x":36.4,"pc1":37.5,"pc2":16.8,"pc3":32.1}},{"code":"LB","name":"Lebanon","zone":"African-Islamic","map_2d":{"x":-0.485,"y":-0.365},"centiles":{"permissive":33,"gender":40,"duty":71,"civic":29,"trust":34,"global":56},"z":{"permissive":-0.46437,"gender":-0.24788,"duty":0.48249,"civic":-0.57053,"trust":-0.38157,"global":0.25978},"distance_2d":0.6394,"distance_6d":3.1599,"rank_2d":45,"rank_6d":31,"rank_shift_6d_minus_2d":-14,"q44":null,"pca":{"pc1":-0.80697,"pc2":-0.18146,"pc3":-0.37043},"derived_centiles":{"map_x":22.3,"pc1":22.3,"pc2":36.4,"pc3":15.8}},{"code":"LT","name":"Lithuania","zone":"Catholic Europe","map_2d":{"x":0.129,"y":-0.074},"centiles":{"permissive":60,"gender":43,"duty":43,"civic":38,"trust":47,"global":44},"z":{"permissive":0.25655,"gender":-0.18422,"duty":-0.22583,"civic":-0.2376,"trust":-0.06744,"global":-0.17279},"distance_2d":0.2385,"distance_6d":2.7164,"rank_2d":13,"rank_6d":14,"rank_shift_6d_minus_2d":1,"q44":null,"pca":{"pc1":0.14986,"pc2":-0.42694,"pc3":-0.10563},"derived_centiles":{"map_x":60.3,"pc1":59.2,"pc2":21.2,"pc3":39.7}},{"code":"LV","name":"Latvia","zone":"Catholic Europe","map_2d":{"x":0.389,"y":-0.128},"centiles":{"permissive":63,"gender":52,"duty":29,"civic":45,"trust":44,"global":41},"z":{"permissive":0.33497,"gender":0.00667,"duty":-0.58431,"civic":-0.01918,"trust":-0.13425,"global":-0.25257},"distance_2d":0.4832,"distance_6d":2.8607,"rank_2d":37,"rank_6d":17,"rank_shift_6d_minus_2d":-20,"q44":null,"pca":{"pc1":0.47792,"pc2":-0.45333,"pc3":0.17404},"derived_centiles":{"map_x":73.4,"pc1":73.4,"pc2":19.0,"pc3":69.0}},{"code":"LY","name":"Libya","zone":"African-Islamic","map_2d":{"x":-1.203,"y":0.163},"centiles":{"permissive":18,"gender":24,"duty":88,"civic":67,"trust":58,"global":80},"z":{"permissive":-0.99497,"gender":-0.70107,"duty":1.26227,"civic":0.55627,"trust":0.17763,"global":0.73968},"distance_2d":1.165,"distance_6d":4.2362,"rank_2d":76,"rank_6d":88,"rank_shift_6d_minus_2d":12,"q44":null,"pca":{"pc1":-1.57202,"pc2":1.16945,"pc3":-0.24704},"derived_centiles":{"map_x":4.9,"pc1":6.0,"pc2":99.5,"pc3":26.6}},{"code":"MA","name":"Morocco","zone":"African-Islamic","map_2d":{"x":-0.36,"y":-0.253},"centiles":{"permissive":47,"gender":38,"duty":71,"civic":33,"trust":39,"global":80},"z":{"permissive":-0.08409,"gender":-0.29854,"duty":0.48249,"civic":-0.41949,"trust":-0.2456,"global":0.73968},"distance_2d":0.4721,"distance_6d":3.1941,"rank_2d":34,"rank_6d":34,"rank_shift_6d_minus_2d":0,"q44":null,"pca":{"pc1":-0.58022,"pc2":0.14636,"pc3":-0.72186},"derived_centiles":{"map_x":28.8,"pc1":29.9,"pc2":64.7,"pc3":3.8}},{"code":"ME","name":"Montenegro","zone":"Orthodox Europe","map_2d":{"x":-0.208,"y":0.107},"centiles":{"permissive":36,"gender":48,"duty":54,"civic":51,"trust":55,"global":54},"z":{"permissive":-0.38236,"gender":-0.07811,"duty":0.03708,"civic":0.14527,"trust":0.11078,"global":0.1824},"distance_2d":0.1684,"distance_6d":3.316,"rank_2d":8,"rank_6d":42,"rank_shift_6d_minus_2d":34,"q44":null,"pca":{"pc1":-0.25115,"pc2":0.25335,"pc3":0.01937},"derived_centiles":{"map_x":38.6,"pc1":42.9,"pc2":73.4,"pc3":49.5}},{"code":"MK","name":"North Macedonia","zone":"Orthodox Europe","map_2d":{"x":0.049,"y":0.003},"centiles":{"permissive":48,"gender":56,"duty":49,"civic":65,"trust":50,"global":39},"z":{"permissive":-0.05715,"gender":0.09037,"duty":-0.08267,"civic":0.50534,"trust":-0.00063,"global":-0.33729},"distance_2d":0.1275,"distance_6d":3.4563,"rank_2d":3,"rank_6d":53,"rank_shift_6d_minus_2d":50,"q44":null,"pca":{"pc1":0.09092,"pc2":0.12809,"pc3":0.56155},"derived_centiles":{"map_x":54.9,"pc1":57.1,"pc2":62.5,"pc3":94.0}},{"code":"MM","name":"Myanmar (Burma)","zone":"African-Islamic","map_2d":{"x":-1.373,"y":-0.088},"centiles":{"permissive":16,"gender":13,"duty":86,"civic":48,"trust":46,"global":17},"z":{"permissive":-1.0849,"gender":-1.1269,"duty":1.14423,"civic":0.06435,"trust":-0.08971,"global":-0.79193},"distance_2d":1.3453,"distance_6d":3.6637,"rank_2d":86,"rank_6d":73,"rank_shift_6d_minus_2d":-13,"q44":null,"pca":{"pc1":-1.83365,"pc2":-0.1667,"pc3":0.36803},"derived_centiles":{"map_x":1.6,"pc1":1.6,"pc2":38.6,"pc3":79.9}},{"code":"MN","name":"Mongolia","zone":"Confucian","map_2d":{"x":0.013,"y":-0.059},"centiles":{"permissive":56,"gender":31,"duty":38,"civic":17,"trust":47,"global":43},"z":{"permissive":0.15264,"gender":-0.47739,"duty":-0.35033,"civic":-1.03675,"trust":-0.06744,"global":-0.19906},"distance_2d":0.1621,"distance_6d":2.0987,"rank_2d":6,"rank_6d":1,"rank_shift_6d_minus_2d":-5,"q44":{"kind":"closest","rank":1,"distance_displayed":8.2,"distance_implied":8.246,"more_typical_than_pct_of_natives":5},"pca":{"pc1":-0.03085,"pc2":-1.04024,"pc3":-0.617},"derived_centiles":{"map_x":50.5,"pc1":51.6,"pc2":1.6,"pc3":8.2}},{"code":"MO","name":"Macao","zone":"Confucian","map_2d":{"x":0.21,"y":0.069},"centiles":{"permissive":60,"gender":37,"duty":30,"civic":31,"trust":53,"global":42},"z":{"permissive":0.25655,"gender":-0.32409,"duty":-0.55669,"civic":-0.49314,"trust":0.06622,"global":-0.22533},"distance_2d":0.2513,"distance_6d":2.3522,"rank_2d":15,"rank_6d":4,"rank_shift_6d_minus_2d":-11,"q44":null,"pca":{"pc1":0.284,"pc2":-0.72711,"pc3":-0.27632},"derived_centiles":{"map_x":66.8,"pc1":66.8,"pc2":6.0,"pc3":24.5}},{"code":"MV","name":"Maldives","zone":"African-Islamic","map_2d":{"x":-0.574,"y":-0.373},"centiles":{"permissive":30,"gender":38,"duty":72,"civic":59,"trust":34,"global":47},"z":{"permissive":-0.5558,"gender":-0.29854,"duty":0.51427,"civic":0.3539,"trust":-0.38157,"global":-0.09398},"distance_2d":0.7095,"distance_6d":3.5793,"rank_2d":51,"rank_6d":64,"rank_shift_6d_minus_2d":13,"q44":null,"pca":{"pc1":-0.85452,"pc2":0.19718,"pc3":0.40599},"derived_centiles":{"map_x":21.2,"pc1":20.1,"pc2":67.9,"pc3":86.4}},{"code":"MX","name":"Mexico","zone":"Latin America","map_2d":{"x":-0.055,"y":-0.746},"centiles":{"permissive":44,"gender":58,"duty":56,"civic":30,"trust":22,"global":46},"z":{"permissive":-0.16491,"gender":0.13222,"duty":0.08539,"civic":-0.53164,"trust":-0.75696,"global":-0.12025},"distance_2d":0.8403,"distance_6d":3.1506,"rank_2d":58,"rank_6d":29,"rank_shift_6d_minus_2d":-29,"q44":null,"pca":{"pc1":-0.31972,"pc2":-0.56536,"pc3":0.08542},"derived_centiles":{"map_x":47.3,"pc1":41.8,"pc2":14.7,"pc3":54.9}},{"code":"MY","name":"Malaysia","zone":"West & South Asia","map_2d":{"x":-0.305,"y":-0.142},"centiles":{"permissive":46,"gender":33,"duty":62,"civic":25,"trust":43,"global":39},"z":{"permissive":-0.11103,"gender":-0.42629,"duty":0.23032,"civic":-0.72608,"trust":-0.15652,"global":-0.33729},"distance_2d":0.3549,"distance_6d":2.6183,"rank_2d":24,"rank_6d":10,"rank_shift_6d_minus_2d":-14,"q44":null,"pca":{"pc1":-0.47634,"pc2":-0.68828,"pc3":-0.30242},"derived_centiles":{"map_x":32.1,"pc1":33.2,"pc2":8.2,"pc3":21.2}},{"code":"NG","name":"Nigeria","zone":"African-Islamic","map_2d":{"x":-1.089,"y":-0.167},"centiles":{"permissive":18,"gender":24,"duty":82,"civic":53,"trust":42,"global":78},"z":{"permissive":-0.99497,"gender":-0.70107,"duty":0.9271,"civic":0.19922,"trust":-0.17879,"global":0.66015},"distance_2d":1.081,"distance_6d":3.8396,"rank_2d":69,"rank_6d":80,"rank_shift_6d_minus_2d":11,"q44":null,"pca":{"pc1":-1.51461,"pc2":0.65612,"pc3":-0.25315},"derived_centiles":{"map_x":8.2,"pc1":7.1,"pc2":89.7,"pc3":25.5}},{"code":"NI","name":"Nicaragua","zone":"Latin America","map_2d":{"x":-0.362,"y":-0.818},"centiles":{"permissive":28,"gender":44,"duty":56,"civic":44,"trust":20,"global":46},"z":{"permissive":-0.62157,"gender":-0.163,"duty":0.08539,"civic":-0.05038,"trust":-0.83596,"global":-0.12025},"distance_2d":0.9673,"distance_6d":3.3542,"rank_2d":62,"rank_6d":44,"rank_shift_6d_minus_2d":-18,"q44":{"kind":"farthest","rank_from_farthest":1,"distance_displayed":10.3},"pca":{"pc1":-0.74817,"pc2":-0.34181,"pc3":0.44031},"derived_centiles":{"map_x":27.7,"pc1":25.5,"pc2":26.6,"pc3":88.6}},{"code":"NIR","name":"Northern Ireland","zone":"English-speaking","map_2d":{"x":0.892,"y":0.662},"centiles":{"permissive":71,"gender":79,"duty":20,"civic":53,"trust":76,"global":40},"z":{"permissive":0.55359,"gender":0.81414,"duty":-0.84554,"civic":0.19922,"trust":0.67582,"global":-0.29493},"distance_2d":1.0914,"distance_6d":3.5976,"rank_2d":71,"rank_6d":66,"rank_shift_6d_minus_2d":-5,"q44":null,"pca":{"pc1":1.42859,"pc2":0.06079,"pc3":0.25298},"derived_centiles":{"map_x":84.2,"pc1":86.4,"pc2":56.0,"pc3":74.5}},{"code":"NL","name":"Netherlands","zone":"Protestant Europe","map_2d":{"x":1.28,"y":1.016},"centiles":{"permissive":87,"gender":80,"duty":13,"civic":45,"trust":84,"global":48},"z":{"permissive":1.16232,"gender":0.86533,"duty":-1.09119,"civic":-0.01918,"trust":0.99863,"global":-0.06771},"distance_2d":1.61,"distance_6d":3.6144,"rank_2d":89,"rank_6d":70,"rank_shift_6d_minus_2d":-19,"q44":null,"pca":{"pc1":2.02466,"pc2":0.01539,"pc3":-0.2398},"derived_centiles":{"map_x":96.2,"pc1":96.2,"pc2":48.4,"pc3":29.9}},{"code":"NO","name":"Norway","zone":"Protestant Europe","map_2d":{"x":1.32,"y":1.197},"centiles":{"permissive":87,"gender":91,"duty":30,"civic":59,"trust":88,"global":80},"z":{"permissive":1.16232,"gender":1.47983,"duty":-0.55669,"civic":0.3539,"trust":1.20395,"global":0.73968},"distance_2d":1.751,"distance_6d":4.5431,"rank_2d":90,"rank_6d":91,"rank_shift_6d_minus_2d":1,"q44":null,"pca":{"pc1":2.11435,"pc2":1.11376,"pc3":-0.45141},"derived_centiles":{"map_x":98.4,"pc1":98.4,"pc2":97.3,"pc3":12.5}},{"code":"NZ","name":"New Zealand","zone":"English-speaking","map_2d":{"x":1.11,"y":0.672},"centiles":{"permissive":82,"gender":78,"duty":16,"civic":53,"trust":76,"global":46},"z":{"permissive":0.93568,"gender":0.76295,"duty":-0.97287,"civic":0.19922,"trust":0.67582,"global":-0.12025},"distance_2d":1.287,"distance_6d":3.5575,"rank_2d":82,"rank_6d":61,"rank_shift_6d_minus_2d":-21,"q44":null,"pca":{"pc1":1.68696,"pc2":0.04294,"pc3":0.05178},"derived_centiles":{"map_x":92.9,"pc1":92.9,"pc2":50.5,"pc3":53.8}},{"code":"PE","name":"Peru","zone":"Latin America","map_2d":{"x":-0.2,"y":-1.219},"centiles":{"permissive":33,"gender":54,"duty":55,"civic":45,"trust":11,"global":53},"z":{"permissive":-0.46437,"gender":0.04852,"duty":0.06123,"civic":-0.01918,"trust":-1.22955,"global":0.12911},"distance_2d":1.3229,"distance_6d":3.5877,"rank_2d":84,"rank_6d":65,"rank_shift_6d_minus_2d":-19,"q44":null,"pca":{"pc1":-0.65944,"pc2":-0.30343,"pc3":0.47085},"derived_centiles":{"map_x":39.7,"pc1":27.7,"pc2":29.9,"pc3":92.9}},{"code":"PH","name":"Philippines","zone":"Latin America","map_2d":{"x":-0.587,"y":-0.024},"centiles":{"permissive":36,"gender":23,"duty":65,"civic":14,"trust":49,"global":62},"z":{"permissive":-0.38236,"gender":-0.73395,"duty":0.31207,"civic":-1.17723,"trust":-0.0229,"global":0.33997},"distance_2d":0.5596,"distance_6d":2.5484,"rank_2d":41,"rank_6d":7,"rank_shift_6d_minus_2d":-34,"q44":null,"pca":{"pc1":-0.84259,"pc2":-0.59024,"pc3":-1.0494},"derived_centiles":{"map_x":19.0,"pc1":21.2,"pc2":12.5,"pc3":0.5}},{"code":"PK","name":"Pakistan","zone":"African-Islamic","map_2d":{"x":-1.453,"y":0.156},"centiles":{"permissive":15,"gender":9,"duty":85,"civic":48,"trust":57,"global":80},"z":{"permissive":-1.13018,"gender":-1.3253,"duty":1.08635,"civic":0.06435,"trust":0.15535,"global":0.73968},"distance_2d":1.4143,"distance_6d":3.7637,"rank_2d":87,"rank_6d":77,"rank_shift_6d_minus_2d":-10,"q44":null,"pca":{"pc1":-1.91395,"pc2":0.63152,"pc3":-0.65861},"derived_centiles":{"map_x":0.5,"pc1":0.5,"pc2":87.5,"pc3":4.9}},{"code":"PL","name":"Poland","zone":"Catholic Europe","map_2d":{"x":0.07,"y":-0.022},"centiles":{"permissive":49,"gender":59,"duty":50,"civic":60,"trust":49,"global":57},"z":{"permissive":-0.03021,"gender":0.15314,"duty":-0.05881,"civic":0.37913,"trust":-0.0229,"global":0.27315},"distance_2d":0.16,"distance_6d":3.4896,"rank_2d":5,"rank_6d":55,"rank_shift_6d_minus_2d":50,"q44":null,"pca":{"pc1":0.09356,"pc2":0.382,"pc3":0.14012},"derived_centiles":{"map_x":57.1,"pc1":58.2,"pc2":81.0,"pc3":64.7}},{"code":"PR","name":"Puerto Rico","zone":"Latin America","map_2d":{"x":0.223,"y":-0.057},"centiles":{"permissive":40,"gender":80,"duty":53,"civic":71,"trust":47,"global":55},"z":{"permissive":-0.27301,"gender":0.86533,"duty":0.01292,"civic":0.65812,"trust":-0.06744,"global":0.2357},"distance_2d":0.3034,"distance_6d":4.2125,"rank_2d":19,"rank_6d":85,"rank_shift_6d_minus_2d":66,"q44":null,"pca":{"pc1":0.28788,"pc2":0.77728,"pc3":0.6027},"derived_centiles":{"map_x":69.0,"pc1":69.0,"pc2":91.8,"pc3":95.1}},{"code":"PT","name":"Portugal","zone":"Catholic Europe","map_2d":{"x":0.196,"y":0.052},"centiles":{"permissive":53,"gender":67,"duty":49,"civic":50,"trust":52,"global":54},"z":{"permissive":0.07474,"gender":0.34931,"duty":-0.08267,"civic":0.1183,"trust":0.04393,"global":0.1824},"distance_2d":0.2398,"distance_6d":3.4248,"rank_2d":14,"rank_6d":52,"rank_shift_6d_minus_2d":38,"q44":null,"pca":{"pc1":0.28449,"pc2":0.24048,"pc3":0.04296},"derived_centiles":{"map_x":63.6,"pc1":67.9,"pc2":71.2,"pc3":51.6}},{"code":"RO","name":"Romania","zone":"Orthodox Europe","map_2d":{"x":-0.219,"y":-0.557},"centiles":{"permissive":37,"gender":53,"duty":61,"civic":58,"trust":28,"global":55},"z":{"permissive":-0.35502,"gender":0.0276,"duty":0.20616,"civic":0.32866,"trust":-0.5559,"global":0.2357},"distance_2d":0.6753,"distance_6d":3.6141,"rank_2d":48,"rank_6d":69,"rank_shift_6d_minus_2d":21,"q44":null,"pca":{"pc1":-0.46727,"pc2":0.24139,"pc3":0.33369},"derived_centiles":{"map_x":37.5,"pc1":34.2,"pc2":72.3,"pc3":75.5}},{"code":"RS","name":"Serbia","zone":"Orthodox Europe","map_2d":{"x":0.161,"y":-0.131},"centiles":{"permissive":52,"gender":58,"duty":43,"civic":43,"trust":44,"global":39},"z":{"permissive":0.04878,"gender":0.13222,"duty":-0.22583,"civic":-0.08158,"trust":-0.13425,"global":-0.33729},"distance_2d":0.3019,"distance_6d":3.0665,"rank_2d":18,"rank_6d":25,"rank_shift_6d_minus_2d":7,"q44":null,"pca":{"pc1":0.18671,"pc2":-0.32611,"pc3":0.25269},"derived_centiles":{"map_x":61.4,"pc1":63.6,"pc2":28.8,"pc3":73.4}},{"code":"RU","name":"Russia","zone":"Orthodox Europe","map_2d":{"x":0.011,"y":-0.167},"centiles":{"permissive":58,"gender":32,"duty":42,"civic":28,"trust":42,"global":20},"z":{"permissive":0.20457,"gender":-0.45184,"duty":-0.24969,"civic":-0.60942,"trust":-0.17879,"global":-0.71337},"distance_2d":0.2661,"distance_6d":2.344,"rank_2d":17,"rank_6d":3,"rank_shift_6d_minus_2d":-14,"q44":null,"pca":{"pc1":-0.03885,"pc2":-1.04833,"pc3":-0.03316},"derived_centiles":{"map_x":49.5,"pc1":50.5,"pc2":0.5,"pc3":44.0}},{"code":"SE","name":"Sweden","zone":"Protestant Europe","map_2d":{"x":1.544,"y":1.267},"centiles":{"permissive":91,"gender":91,"duty":19,"civic":56,"trust":89,"global":54},"z":{"permissive":1.40005,"gender":1.47983,"duty":-0.87738,"civic":0.2782,"trust":1.25687,"global":0.1824},"distance_2d":1.971,"distance_6d":4.4024,"rank_2d":92,"rank_6d":89,"rank_shift_6d_minus_2d":-3,"q44":null,"pca":{"pc1":2.45686,"pc2":0.65128,"pc3":-0.20999},"derived_centiles":{"map_x":99.5,"pc1":99.5,"pc2":88.6,"pc3":31.0}},{"code":"SG","name":"Singapore","zone":"West & South Asia","map_2d":{"x":0.025,"y":-0.071},"centiles":{"permissive":44,"gender":49,"duty":41,"civic":49,"trust":47,"global":38},"z":{"permissive":-0.16491,"gender":-0.05689,"duty":-0.27484,"civic":0.09132,"trust":-0.06744,"global":-0.37965},"distance_2d":0.1775,"distance_6d":3.0658,"rank_2d":9,"rank_6d":24,"rank_shift_6d_minus_2d":15,"q44":null,"pca":{"pc1":0.01644,"pc2":-0.27067,"pc3":0.36737},"derived_centiles":{"map_x":52.7,"pc1":53.8,"pc2":32.1,"pc3":78.8}},{"code":"SI","name":"Slovenia","zone":"Catholic Europe","map_2d":{"x":0.609,"y":0.001},"centiles":{"permissive":77,"gender":69,"duty":40,"civic":47,"trust":50,"global":53},"z":{"permissive":0.74424,"gender":0.40823,"duty":-0.30001,"civic":0.03737,"trust":-0.00063,"global":0.12911},"distance_2d":0.6557,"distance_6d":3.2858,"rank_2d":46,"rank_6d":41,"rank_shift_6d_minus_2d":-5,"q44":null,"pca":{"pc1":0.80852,"pc2":0.00638,"pc3":-0.08989},"derived_centiles":{"map_x":78.8,"pc1":78.8,"pc2":47.3,"pc3":41.8}},{"code":"SK","name":"Slovakia","zone":"Catholic Europe","map_2d":{"x":0.021,"y":0.108},"centiles":{"permissive":62,"gender":38,"duty":52,"civic":29,"trust":55,"global":54},"z":{"permissive":0.30883,"gender":-0.29854,"duty":-0.01109,"civic":-0.57053,"trust":0.11078,"global":0.1824},"distance_2d":0.0626,"distance_6d":2.6026,"rank_2d":1,"rank_6d":9,"rank_shift_6d_minus_2d":8,"q44":{"kind":"closest","rank":6,"distance_displayed":8.7,"distance_implied":null,"more_typical_than_pct_of_natives":2},"pca":{"pc1":0.03472,"pc2":-0.3353,"pc3":-0.6512},"derived_centiles":{"map_x":51.6,"pc1":54.9,"pc2":27.7,"pc3":6.0}},{"code":"TH","name":"Thailand","zone":"West & South Asia","map_2d":{"x":-0.174,"y":0.066},"centiles":{"permissive":41,"gender":35,"duty":45,"civic":43,"trust":53,"global":16},"z":{"permissive":-0.24573,"gender":-0.37519,"duty":-0.17811,"civic":-0.08158,"trust":0.06622,"global":-0.89742},"distance_2d":0.1369,"distance_6d":2.8496,"rank_2d":4,"rank_6d":16,"rank_shift_6d_minus_2d":12,"q44":null,"pca":{"pc1":-0.19787,"pc2":-0.63744,"pc3":0.44085},"derived_centiles":{"map_x":41.8,"pc1":45.1,"pc2":11.4,"pc3":89.7}},{"code":"TJ","name":"Tajikistan","zone":"African-Islamic","map_2d":{"x":-0.979,"y":-0.183},"centiles":{"permissive":32,"gender":17,"duty":82,"civic":27,"trust":42,"global":52},"z":{"permissive":-0.49171,"gender":-0.95741,"duty":0.9271,"civic":-0.6483,"trust":-0.17879,"global":0.07581},"distance_2d":0.979,"distance_6d":3.0147,"rank_2d":63,"rank_6d":22,"rank_shift_6d_minus_2d":-41,"q44":null,"pca":{"pc1":-1.36788,"pc2":-0.2813,"pc3":-0.62616},"derived_centiles":{"map_x":11.4,"pc1":10.3,"pc2":31.0,"pc3":7.1}},{"code":"TN","name":"Tunisia","zone":"African-Islamic","map_2d":{"x":-0.929,"y":-0.198},"centiles":{"permissive":27,"gender":28,"duty":84,"civic":48,"trust":41,"global":84},"z":{"permissive":-0.65446,"gender":-0.56954,"duty":1.02846,"civic":0.06435,"trust":-0.20106,"global":0.97323},"distance_2d":0.9357,"distance_6d":3.8491,"rank_2d":60,"rank_6d":81,"rank_shift_6d_minus_2d":21,"q44":null,"pca":{"pc1":-1.32265,"pc2":0.76739,"pc3":-0.57534},"derived_centiles":{"map_x":12.5,"pc1":11.4,"pc2":90.8,"pc3":9.2}},{"code":"TR","name":"Turkey","zone":"African-Islamic","map_2d":{"x":-0.385,"y":-0.009},"centiles":{"permissive":32,"gender":33,"duty":53,"civic":54,"trust":50,"global":39},"z":{"permissive":-0.49171,"gender":-0.42629,"duty":0.01292,"civic":0.2262,"trust":-0.00063,"global":-0.33729},"distance_2d":0.3601,"distance_6d":3.1379,"rank_2d":26,"rank_6d":28,"rank_shift_6d_minus_2d":2,"q44":null,"pca":{"pc1":-0.49848,"pc2":-0.10423,"pc3":0.34694},"derived_centiles":{"map_x":26.6,"pc1":31.0,"pc2":42.9,"pc3":76.6}},{"code":"TW","name":"Taiwan","zone":"Confucian","map_2d":{"x":0.114,"y":0.041},"centiles":{"permissive":55,"gender":52,"duty":47,"civic":44,"trust":52,"global":39},"z":{"permissive":0.12668,"gender":0.00667,"duty":-0.13039,"civic":-0.05038,"trust":0.04393,"global":-0.33729},"distance_2d":0.163,"distance_6d":3.0026,"rank_2d":7,"rank_6d":20,"rank_shift_6d_minus_2d":13,"q44":{"kind":"closest","rank":4,"distance_displayed":8.6,"distance_implied":8.634,"more_typical_than_pct_of_natives":2},"pca":{"pc1":0.17121,"pc2":-0.25136,"pc3":0.14268},"derived_centiles":{"map_x":58.2,"pc1":60.3,"pc2":33.2,"pc3":65.8}},{"code":"UA","name":"Ukraine","zone":"Orthodox Europe","map_2d":{"x":0.171,"y":-0.177},"centiles":{"permissive":55,"gender":43,"duty":33,"civic":35,"trust":42,"global":36},"z":{"permissive":0.12668,"gender":-0.18422,"duty":-0.47615,"civic":-0.34584,"trust":-0.17879,"global":-0.46437},"distance_2d":0.3436,"distance_6d":2.5952,"rank_2d":22,"rank_6d":8,"rank_shift_6d_minus_2d":-14,"q44":{"kind":"closest","rank":7,"distance_displayed":8.7,"distance_implied":null,"more_typical_than_pct_of_natives":2},"pca":{"pc1":0.17851,"pc2":-0.76379,"pc3":0.10298},"derived_centiles":{"map_x":62.5,"pc1":62.5,"pc2":3.8,"pc3":58.2}},{"code":"US","name":"United States","zone":"English-speaking","map_2d":{"x":0.726,"y":0.213},"centiles":{"permissive":70,"gender":73,"duty":24,"civic":42,"trust":60,"global":49},"z":{"permissive":0.52182,"gender":0.53928,"duty":-0.72242,"civic":-0.11279,"trust":0.2222,"global":-0.04144},"distance_2d":0.7752,"distance_6d":3.1974,"rank_2d":53,"rank_6d":35,"rank_shift_6d_minus_2d":-18,"q44":{"kind":"closest","rank":8,"distance_displayed":8.7,"distance_implied":null,"more_typical_than_pct_of_natives":2},"pca":{"pc1":1.03946,"pc2":-0.18986,"pc3":-0.01281},"derived_centiles":{"map_x":81.0,"pc1":81.0,"pc2":35.3,"pc3":46.2}},{"code":"UY","name":"Uruguay","zone":"Latin America","map_2d":{"x":0.647,"y":-0.072},"centiles":{"permissive":68,"gender":73,"duty":30,"civic":54,"trust":47,"global":58},"z":{"permissive":0.46567,"gender":0.53928,"duty":-0.55669,"civic":0.2262,"trust":-0.06744,"global":0.28651},"distance_2d":0.7069,"distance_6d":3.4711,"rank_2d":50,"rank_6d":54,"rank_shift_6d_minus_2d":4,"q44":null,"pca":{"pc1":0.83201,"pc2":0.1459,"pc3":0.09507},"derived_centiles":{"map_x":79.9,"pc1":79.9,"pc2":63.6,"pc3":56.0}},{"code":"UZ","name":"Uzbekistan","zone":"African-Islamic","map_2d":{"x":-0.775,"y":-0.293},"centiles":{"permissive":30,"gender":18,"duty":69,"civic":39,"trust":37,"global":66},"z":{"permissive":-0.5558,"gender":-0.91978,"duty":0.42568,"civic":-0.2064,"trust":-0.29938,"global":0.39344},"distance_2d":0.8307,"distance_6d":3.0135,"rank_2d":57,"rank_6d":21,"rank_shift_6d_minus_2d":-36,"q44":null,"pca":{"pc1":-1.15011,"pc2":-0.07442,"pc3":-0.41578},"derived_centiles":{"map_x":16.8,"pc1":14.7,"pc2":44.0,"pc3":13.6}},{"code":"VE","name":"Venezuela","zone":"Latin America","map_2d":{"x":-0.099,"y":-0.574},"centiles":{"permissive":42,"gender":58,"duty":58,"civic":40,"trust":27,"global":74},"z":{"permissive":-0.21879,"gender":0.13222,"duty":0.1337,"civic":-0.17519,"trust":-0.58923,"global":0.50108},"distance_2d":0.6708,"distance_6d":3.4155,"rank_2d":47,"rank_6d":50,"rank_shift_6d_minus_2d":3,"q44":null,"pca":{"pc1":-0.33357,"pc2":0.05159,"pc3":-0.11476},"derived_centiles":{"map_x":44.0,"pc1":40.8,"pc2":51.6,"pc3":38.6}},{"code":"VN","name":"Vietnam","zone":"West & South Asia","map_2d":{"x":-0.256,"y":-0.131},"centiles":{"permissive":59,"gender":27,"duty":64,"civic":23,"trust":44,"global":42},"z":{"permissive":0.23054,"gender":-0.60243,"duty":0.28367,"civic":-0.80245,"trust":-0.13425,"global":-0.22533},"distance_2d":0.312,"distance_6d":2.4232,"rank_2d":20,"rank_6d":5,"rank_shift_6d_minus_2d":-15,"q44":null,"pca":{"pc1":-0.39753,"pc2":-0.73789,"pc3":-0.56721},"derived_centiles":{"map_x":34.2,"pc1":38.6,"pc2":4.9,"pc3":10.3}},{"code":"ZW","name":"Zimbabwe","zone":"African-Islamic","map_2d":{"x":-0.725,"y":-0.227},"centiles":{"permissive":18,"gender":50,"duty":77,"civic":66,"trust":40,"global":80},"z":{"permissive":-0.99497,"gender":-0.03567,"duty":0.70031,"civic":0.5308,"trust":-0.22333,"global":0.73968},"distance_2d":0.7565,"distance_6d":4.2124,"rank_2d":52,"rank_6d":84,"rank_shift_6d_minus_2d":32,"q44":{"kind":"farthest","rank_from_farthest":4,"distance_displayed":10.3},"pca":{"pc1":-1.04631,"pc2":0.98606,"pc3":0.13206},"derived_centiles":{"map_x":17.9,"pc1":17.9,"pc2":95.1,"pc3":61.4}}],"palette":{"dark_bg":"#062328","light_bg":"#faf9f5","dark":{"theme":"dark","count":9,"min_delta_e2000":21.42,"mean_delta_e2000":43.81,"closest_pair":["Orthodox Europe (Amber Gold)","African-Islamic (Chartreuse)"],"min_contrast":4.77,"luminance_range":[0.255,0.83]},"light":{"theme":"light","count":9,"min_delta_e2000":16.54,"mean_delta_e2000":36.96,"closest_pair":["Orthodox Europe (Amber Gold)","African-Islamic (Chartreuse)"],"min_contrast":4.87,"luminance_range":[0.027,0.155]},"entries":[{"slot":0,"key":"Confucian","name":"Vermilion Red","dark_hex":"#f94b47","light_hex":"#aa0f1a","dark_luminance":0.256,"light_luminance":0.09,"dark_contrast":4.79,"light_contrast":7.14,"dark_oklch":[0.66,0.211,26.176],"light_oklch":[0.47,0.184,25.997],"dark_lab_L":57.7,"light_lab_L":35.9},{"slot":1,"key":"Orthodox Europe","name":"Amber Gold","dark_hex":"#fabf5d","light_hex":"#906611","dark_luminance":0.584,"light_luminance":0.155,"dark_contrast":9.91,"light_contrast":4.87,"dark_oklch":[0.84,0.133,77.876],"light_oklch":[0.54,0.107,78.628],"dark_lab_L":80.9,"light_lab_L":46.3},{"slot":2,"key":"Catholic Europe","name":"Cerulean Blue","dark_hex":"#25a6fa","light_hex":"#0a517e","dark_luminance":0.346,"light_luminance":0.075,"dark_contrast":6.19,"light_contrast":8.0,"dark_oklch":[0.699,0.162,244.08],"light_oklch":[0.419,0.098,244.025],"dark_lab_L":65.4,"light_lab_L":32.8},{"slot":3,"key":"West & South Asia","name":"Emerald Mint","dark_hex":"#46e190","light_hex":"#14653d","dark_luminance":0.572,"light_luminance":0.098,"dark_contrast":9.72,"light_contrast":6.74,"dark_oklch":[0.81,0.173,155.863],"light_oklch":[0.449,0.1,156.19],"dark_lab_L":80.3,"light_lab_L":37.5},{"slot":4,"key":"English-speaking","name":"Iris Violet","dark_hex":"#ab8cf4","light_hex":"#5f1eb2","dark_luminance":0.339,"light_luminance":0.066,"dark_contrast":6.09,"light_contrast":8.61,"dark_oklch":[0.711,0.15,296.098],"light_oklch":[0.43,0.209,295.791],"dark_lab_L":64.9,"light_lab_L":30.8},{"slot":5,"key":"African-Islamic","name":"Chartreuse","dark_hex":"#ddea51","light_hex":"#636915","dark_luminance":0.748,"light_luminance":0.128,"dark_contrast":12.48,"light_contrast":5.6,"dark_oklch":[0.9,0.172,114.022],"light_oklch":[0.5,0.103,113.731],"dark_lab_L":89.3,"light_lab_L":42.5},{"slot":6,"key":"Protestant Europe","name":"Cyan Glacier","dark_hex":"#5be5ea","light_hex":"#1c7073","dark_luminance":0.642,"light_luminance":0.131,"dark_contrast":10.82,"light_contrast":5.51,"dark_oklch":[0.849,0.118,198.534],"light_oklch":[0.499,0.076,198.573],"dark_lab_L":84.1,"light_lab_L":42.9},{"slot":7,"key":"Latin America","name":"Magenta Rose","dark_hex":"#e452ac","light_hex":"#7e0b59","dark_luminance":0.255,"light_luminance":0.054,"dark_contrast":4.77,"light_contrast":9.59,"dark_oklch":[0.661,0.203,346.087],"light_oklch":[0.399,0.161,346.186],"dark_lab_L":57.6,"light_lab_L":27.8},{"slot":8,"key":"You","name":"Ivory Pearl","dark_hex":"#edebe4","light_hex":"#2f2e2a","dark_luminance":0.83,"light_luminance":0.027,"dark_contrast":13.77,"light_contrast":12.9,"dark_oklch":[0.94,0.01,93.572],"light_oklch":[0.301,0.007,95.301],"dark_lab_L":93.0,"light_lab_L":18.9}],"by_key":{"Confucian":{"slot":0,"key":"Confucian","name":"Vermilion Red","dark_hex":"#f94b47","light_hex":"#aa0f1a","dark_luminance":0.256,"light_luminance":0.09,"dark_contrast":4.79,"light_contrast":7.14,"dark_oklch":[0.66,0.211,26.176],"light_oklch":[0.47,0.184,25.997],"dark_lab_L":57.7,"light_lab_L":35.9},"Orthodox Europe":{"slot":1,"key":"Orthodox Europe","name":"Amber Gold","dark_hex":"#fabf5d","light_hex":"#906611","dark_luminance":0.584,"light_luminance":0.155,"dark_contrast":9.91,"light_contrast":4.87,"dark_oklch":[0.84,0.133,77.876],"light_oklch":[0.54,0.107,78.628],"dark_lab_L":80.9,"light_lab_L":46.3},"Catholic Europe":{"slot":2,"key":"Catholic Europe","name":"Cerulean Blue","dark_hex":"#25a6fa","light_hex":"#0a517e","dark_luminance":0.346,"light_luminance":0.075,"dark_contrast":6.19,"light_contrast":8.0,"dark_oklch":[0.699,0.162,244.08],"light_oklch":[0.419,0.098,244.025],"dark_lab_L":65.4,"light_lab_L":32.8},"West & South Asia":{"slot":3,"key":"West & South Asia","name":"Emerald Mint","dark_hex":"#46e190","light_hex":"#14653d","dark_luminance":0.572,"light_luminance":0.098,"dark_contrast":9.72,"light_contrast":6.74,"dark_oklch":[0.81,0.173,155.863],"light_oklch":[0.449,0.1,156.19],"dark_lab_L":80.3,"light_lab_L":37.5},"English-speaking":{"slot":4,"key":"English-speaking","name":"Iris Violet","dark_hex":"#ab8cf4","light_hex":"#5f1eb2","dark_luminance":0.339,"light_luminance":0.066,"dark_contrast":6.09,"light_contrast":8.61,"dark_oklch":[0.711,0.15,296.098],"light_oklch":[0.43,0.209,295.791],"dark_lab_L":64.9,"light_lab_L":30.8},"African-Islamic":{"slot":5,"key":"African-Islamic","name":"Chartreuse","dark_hex":"#ddea51","light_hex":"#636915","dark_luminance":0.748,"light_luminance":0.128,"dark_contrast":12.48,"light_contrast":5.6,"dark_oklch":[0.9,0.172,114.022],"light_oklch":[0.5,0.103,113.731],"dark_lab_L":89.3,"light_lab_L":42.5},"Protestant Europe":{"slot":6,"key":"Protestant Europe","name":"Cyan Glacier","dark_hex":"#5be5ea","light_hex":"#1c7073","dark_luminance":0.642,"light_luminance":0.131,"dark_contrast":10.82,"light_contrast":5.51,"dark_oklch":[0.849,0.118,198.534],"light_oklch":[0.499,0.076,198.573],"dark_lab_L":84.1,"light_lab_L":42.9},"Latin America":{"slot":7,"key":"Latin America","name":"Magenta Rose","dark_hex":"#e452ac","light_hex":"#7e0b59","dark_luminance":0.255,"light_luminance":0.054,"dark_contrast":4.77,"light_contrast":9.59,"dark_oklch":[0.661,0.203,346.087],"light_oklch":[0.399,0.161,346.186],"dark_lab_L":57.6,"light_lab_L":27.8},"You":{"slot":8,"key":"You","name":"Ivory Pearl","dark_hex":"#edebe4","light_hex":"#2f2e2a","dark_luminance":0.83,"light_luminance":0.027,"dark_contrast":13.77,"light_contrast":12.9,"dark_oklch":[0.94,0.01,93.572],"light_oklch":[0.301,0.007,95.301],"dark_lab_L":93.0,"light_lab_L":18.9}}}};
+
+// ---------------------------------------------------------------------------
+// Perceptual Color & Luminosity Math (JS parity with palette.py)
+// ---------------------------------------------------------------------------
+function hexToRgb(hex) {
+  const h = hex.replace("#", "");
+  return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+}
+function srgbToLinear(c) {
+  return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+}
+function relativeLuminance(hex) {
+  const [r, g, b] = hexToRgb(hex);
+  return 0.2126 * srgbToLinear(r / 255) + 0.7152 * srgbToLinear(g / 255) + 0.0722 * srgbToLinear(b / 255);
+}
+function contrastRatio(hexA, hexB) {
+  const ya = relativeLuminance(hexA);
+  const yb = relativeLuminance(hexB);
+  const hi = Math.max(ya, yb), lo = Math.min(ya, yb);
+  return (hi + 0.05) / (lo + 0.05);
+}
+function hexToLab(hex) {
+  const [r, g, b] = hexToRgb(hex);
+  const rl = srgbToLinear(r / 255), gl = srgbToLinear(g / 255), bl = srgbToLinear(b / 255);
+  const x = 0.4124564 * rl + 0.3575761 * gl + 0.1804375 * bl;
+  const y = 0.2126729 * rl + 0.7151522 * gl + 0.0721750 * bl;
+  const z = 0.0193339 * rl + 0.1191920 * gl + 0.9503041 * bl;
+  const xn = 0.95047, yn = 1.0, zn = 1.08883;
+  const delta = 6 / 29;
+  const f = (t) => (t > delta * delta * delta ? Math.cbrt(t) : t / (3 * delta * delta) + 4 / 29);
+  const fx = f(x / xn), fy = f(y / yn), fz = f(z / zn);
+  return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)];
+}
+function ciede2000(hexA, hexB) {
+  const [L1, a1, b1] = hexToLab(hexA);
+  const [L2, a2, b2] = hexToLab(hexB);
+  const C1 = Math.hypot(a1, b1), C2 = Math.hypot(a2, b2);
+  const Cbar = 0.5 * (C1 + C2);
+  const Cbar7 = Math.pow(Cbar, 7);
+  const G = 0.5 * (1 - Math.sqrt(Cbar7 / (Cbar7 + Math.pow(25, 7))));
+  const a1p = (1 + G) * a1, a2p = (1 + G) * a2;
+  const C1p = Math.hypot(a1p, b1), C2p = Math.hypot(a2p, b2);
+  const hp = (ap, b) => (ap === 0 && b === 0 ? 0 : ((Math.atan2(b, ap) * 180) / Math.PI + 360) % 360);
+  const h1p = hp(a1p, b1), h2p = hp(a2p, b2);
+  const dLp = L2 - L1, dCp = C2p - C1p;
+  let dhp = 0;
+  if (C1p * C2p !== 0) {
+    const diff = h2p - h1p;
+    if (Math.abs(diff) <= 180) dhp = diff;
+    else if (diff > 180) dhp = diff - 360;
+    else dhp = diff + 360;
+  }
+  const dHp = 2 * Math.sqrt(C1p * C2p) * Math.sin((dhp * Math.PI) / 360);
+  const Lbarp = 0.5 * (L1 + L2), Cbarp = 0.5 * (C1p + C2p);
+  let hbarp = h1p + h2p;
+  if (C1p * C2p !== 0) {
+    if (Math.abs(h1p - h2p) <= 180) hbarp = 0.5 * (h1p + h2p);
+    else if (h1p + h2p < 360) hbarp = 0.5 * (h1p + h2p + 360);
+    else hbarp = 0.5 * (h1p + h2p - 360);
+  }
+  const rad = (deg) => (deg * Math.PI) / 180;
+  const T =
+    1 -
+    0.17 * Math.cos(rad(hbarp - 30)) +
+    0.24 * Math.cos(rad(2 * hbarp)) +
+    0.32 * Math.cos(rad(3 * hbarp + 6)) -
+    0.20 * Math.cos(rad(4 * hbarp - 63));
+  const dTheta = 30 * Math.exp(-Math.pow((hbarp - 275) / 25, 2));
+  const Cbarp7 = Math.pow(Cbarp, 7);
+  const RC = 2 * Math.sqrt(Cbarp7 / (Cbarp7 + Math.pow(25, 7)));
+  const Lm50_2 = Math.pow(Lbarp - 50, 2);
+  const SL = 1 + (0.015 * Lm50_2) / Math.sqrt(20 + Lm50_2);
+  const SC = 1 + 0.045 * Cbarp;
+  const SH = 1 + 0.015 * Cbarp * T;
+  const RT = -Math.sin(rad(2 * dTheta)) * RC;
+  const tL = dLp / SL, tC = dCp / SC, tH = dHp / SH;
+  return Math.sqrt(tL * tL + tC * tC + tH * tH + RT * tC * tH);
+}
+
+// ---------------------------------------------------------------------------
+// Client-side JSON Loader Helpers (histogram CDF inversion + 6x6 Jacobi PCA)
+// ---------------------------------------------------------------------------
+const DIM_KEYS = ["permissive", "gender", "duty", "civic", "trust", "global"];
+
+function invertHistogramCdfJS(centile, proportions, breaks) {
+  const p = Math.max(0, Math.min(1, centile / 100));
+  const total = proportions.reduce((a, b) => a + b, 0);
+  if (total <= 0) return 0;
+  let acc = 0;
+  for (let i = 0; i < proportions.length; i++) {
+    const wn = proportions[i] / total;
+    if (acc + wn >= p || i === proportions.length - 1) {
+      if (wn <= 0) return 0.5 * (breaks[i] + breaks[i + 1]);
+      const frac = Math.max(0, Math.min(1, (p - acc) / wn));
+      return breaks[i] + frac * (breaks[i + 1] - breaks[i]);
+    }
+    acc += wn;
+  }
+  return breaks[breaks.length - 1];
+}
+
+function jacobiEigenSymmetricJS(mat) {
+  const n = mat.length;
+  const a = mat.map((row) => row.slice());
+  const v = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => (i === j ? 1 : 0)));
+  for (let iter = 0; iter < 200 * n * n; iter++) {
+    let p = 0, q = 1, maxOff = 0;
+    for (let i = 0; i < n; i++) {
+      for (let j = i + 1; j < n; j++) {
+        const val = Math.abs(a[i][j]);
+        if (val > maxOff) { maxOff = val; p = i; q = j; }
+      }
+    }
+    if (maxOff < 1e-12) break;
+    const app = a[p][p], aqq = a[q][q], apq = a[p][q];
+    if (Math.abs(apq) < 1e-12) break;
+    const tau = (aqq - app) / (2 * apq);
+    const t = tau >= 0 ? 1 / (tau + Math.sqrt(1 + tau * tau)) : -1 / (-tau + Math.sqrt(1 + tau * tau));
+    const c = 1 / Math.sqrt(1 + t * t), s = t * c;
+    a[p][p] = app - t * apq;
+    a[q][q] = aqq + t * apq;
+    a[p][q] = 0; a[q][p] = 0;
+    for (let k = 0; k < n; k++) {
+      if (k !== p && k !== q) {
+        const akp = a[k][p], akq = a[k][q];
+        a[k][p] = c * akp - s * akq; a[p][k] = a[k][p];
+        a[k][q] = s * akp + c * akq; a[q][k] = a[k][q];
+      }
+    }
+    for (let k = 0; k < n; k++) {
+      const vkp = v[k][p], vkq = v[k][q];
+      v[k][p] = c * vkp - s * vkq;
+      v[k][q] = s * vkp + c * vkq;
+    }
+  }
+  const pairs = [];
+  for (let k = 0; k < n; k++) {
+    let vec = v.map((row) => row[k]);
+    let pivot = 0;
+    for (let i = 1; i < n; i++) if (Math.abs(vec[i]) > Math.abs(vec[pivot])) pivot = i;
+    if (vec[pivot] < 0) vec = vec.map((x) => -x);
+    pairs.push([a[k][k], vec]);
+  }
+  pairs.sort((x, y) => y[0] - x[0]);
+  return { eigenvalues: pairs.map((x) => x[0]), eigenvectors: pairs.map((x) => x[1]) };
+}
+
+function buildPayloadFromRawJson(raw, basePalette) {
+  const ref = raw.reference_model;
+  const personal = raw.personal_results;
+  const breaks = ref.histogram_breaks_sd;
+  const refDims = Object.fromEntries(ref.dimensions.map((d) => [d.key, d]));
+  const personalDims = Object.fromEntries(personal.six_dimensions.map((d) => [d.key, d]));
+  const q44ByCode = {};
+  const cd44 = personal.country_distances_44_questions || {};
+  for (const row of cd44.closest_10 || []) {
+    q44ByCode[row.code] = {
+      kind: "closest",
+      rank: row.rank,
+      distance_displayed: row.distance_displayed,
+      distance_implied: row.distance_implied_from_svg_bar,
+      more_typical_than_pct_of_natives: row.more_typical_than_pct_of_natives,
+    };
+  }
+  for (const row of cd44.most_distant_5 || []) {
+    q44ByCode[row.code] = {
+      kind: "farthest",
+      rank_from_farthest: row.rank,
+      distance_displayed: row.distance_displayed,
+    };
+  }
+  const zRows = [];
+  const countries = ref.countries.map((c) => {
+    const zMap = {};
+    const vec = DIM_KEYS.map((k) => {
+      const zv = invertHistogramCdfJS(c.centiles[k], refDims[k].global_histogram_proportions, breaks);
+      zMap[k] = Number(zv.toFixed(5));
+      return zv;
+    });
+    zRows.push(vec);
+    return {
+      code: c.code,
+      name: c.name,
+      zone: c.zone,
+      map_2d: { x: c.map_2d.x_secular_traditional_sd, y: c.map_2d.y_trust_sd },
+      centiles: Object.fromEntries(DIM_KEYS.map((k) => [k, c.centiles[k]])),
+      z: zMap,
+      distance_2d: c.distance_2d_map_from_you_sd,
+      distance_6d: c.distance_6d_z_from_you_sd,
+      rank_2d: c.rank_2d_map_from_you,
+      rank_6d: c.rank_6d_z_from_you,
+      rank_shift_6d_minus_2d: c.rank_6d_z_from_you - c.rank_2d_map_from_you,
+      q44: q44ByCode[c.code] || null,
+    };
+  });
+  const n = zRows.length, d = DIM_KEYS.length;
+  const means = DIM_KEYS.map((_, j) => zRows.reduce((s, r) => s + r[j], 0) / n);
+  const centered = zRows.map((r) => r.map((v, j) => v - means[j]));
+  const cov = Array.from({ length: d }, (_, r) =>
+    Array.from({ length: d }, (_, c) => centered.reduce((s, row) => s + row[r] * row[c], 0) / (n - 1))
+  );
+  const eig = jacobiEigenSymmetricJS(cov);
+  if (eig.eigenvectors[0][0] < 0) eig.eigenvectors[0] = eig.eigenvectors[0].map((x) => -x);
+  const totVar = eig.eigenvalues.reduce((s, ev) => s + Math.max(0, ev), 0) || 1;
+  const ratios = eig.eigenvalues.map((ev) => Math.max(0, ev) / totVar);
+  const pca = {
+    means,
+    eigenvalues: eig.eigenvalues,
+    explained_variance_ratio: ratios,
+    cumulative_variance_ratio: ratios.map((_, i) => ratios.slice(0, i + 1).reduce((a, b) => a + b, 0)),
+    components: eig.eigenvectors,
+  };
+  const proj = (vec) => [0, 1, 2].map((ci) => vec.reduce((s, v, j) => s + (v - means[j]) * pca.components[ci][j], 0));
+  countries.forEach((c, idx) => {
+    const p = proj(zRows[idx]);
+    c.pca = { pc1: Number(p[0].toFixed(5)), pc2: Number(p[1].toFixed(5)), pc3: Number(p[2].toFixed(5)) };
+  });
+  const empPct = (vals, target) => {
+    let below = 0, eq = 0;
+    for (const v of vals) { if (v < target) below++; else if (v === target) eq++; }
+    return Number(((100 * (below + 0.5 * eq)) / vals.length).toFixed(1));
+  };
+  const mxVals = countries.map((c) => c.map_2d.x);
+  const p1Vals = countries.map((c) => c.pca.pc1);
+  const p2Vals = countries.map((c) => c.pca.pc2);
+  const p3Vals = countries.map((c) => c.pca.pc3);
+  countries.forEach((c) => {
+    c.derived_centiles = {
+      map_x: empPct(mxVals, c.map_2d.x),
+      pc1: empPct(p1Vals, c.pca.pc1),
+      pc2: empPct(p2Vals, c.pca.pc2),
+      pc3: empPct(p3Vals, c.pca.pc3),
+    };
+  });
+  const userZVec = DIM_KEYS.map((k) => personalDims[k].latent_z_sd);
+  const userPcs = proj(userZVec);
+  const userSe = Object.fromEntries(DIM_KEYS.map((k) => [k, personalDims[k].model_avg_se_sd]));
+  const seMapX = Math.hypot(0.428 * userSe.permissive, 0.400 * userSe.gender, 0.404 * userSe.duty);
+  const sePcs = {};
+  ["pc1", "pc2", "pc3"].forEach((pk, ci) => {
+    sePcs[pk] = Math.sqrt(pca.components[ci].reduce((s, w, j) => s + Math.pow(w * userSe[DIM_KEYS[j]], 2), 0));
+  });
+  const userMapX = personal.map_2d.your_coordinates_sd.x_secular_traditional;
+  const userMapY = personal.map_2d.your_coordinates_sd.y_trust;
+  const zones = Object.entries(ref.cultural_zones).map(([zname, zobj]) => {
+    const members = countries.filter((c) => c.zone === zname);
+    const cz = Object.fromEntries(DIM_KEYS.map((k) => [k, members.reduce((s, m) => s + m.z[k], 0) / members.length]));
+    const cc = Object.fromEntries(DIM_KEYS.map((k) => [k, Number((members.reduce((s, m) => s + m.centiles[k], 0) / members.length).toFixed(1))]));
+    const cp = Object.fromEntries(["pc1", "pc2", "pc3"].map((pk) => [pk, members.reduce((s, m) => s + m.pca[pk], 0) / members.length]));
+    return {
+      name: zname,
+      n_countries: zobj.n_countries,
+      country_codes: zobj.country_codes,
+      centroid_2d: { x: zobj.centroid_2d_sd.x_secular_traditional, y: zobj.centroid_2d_sd.y_trust },
+      centroid_z: cz,
+      centroid_centiles: cc,
+      centroid_pca: cp,
+      you_inside_2d_hull: zobj.you_inside_convex_hull,
+      you_dist_2d_hull_edge: zobj.you_distance_to_hull_edge_sd,
+      you_dist_2d_centroid: zobj.you_distance_to_centroid_sd,
+      convex_hull_2d: zobj.convex_hull_vertices_xy,
+    };
+  });
+  const dimensions = DIM_KEYS.map((k) => {
+    const pd = personalDims[k], rd = refDims[k];
+    return {
+      key: k, label: pd.label, low_pole: pd.low_pole, high_pole: pd.high_pole,
+      reliability: pd.reliability, model_avg_se_sd: pd.model_avg_se_sd,
+      user_centile: pd.world_centile, user_one_se_band: pd.one_se_centile_band,
+      user_z: pd.latent_z_sd,
+      outside_all_92: pd.position_among_92_country_means.outside_country_mean_range,
+      countries_below_you: pd.position_among_92_country_means.countries_below_you,
+      countries_equal_to_you: pd.position_among_92_country_means.countries_equal_to_you,
+      countries_above_you: pd.position_among_92_country_means.countries_above_you,
+      lowest_country: pd.position_among_92_country_means.lowest_country_mean,
+      highest_country: pd.position_among_92_country_means.highest_country_mean,
+      nearest_5: pd.position_among_92_country_means.nearest_5_country_means,
+      indicators: rd.indicators,
+      distribution_summary: rd.distribution_summary,
+    };
+  });
+  return {
+    meta: {
+      source_site: raw.meta.source_site,
+      test_title: raw.meta.test_title,
+      captured_at: raw.meta.captured_at,
+      reference_dataset: raw.meta.reference_dataset,
+      site_sample: raw.meta.site_sample_at_capture,
+    },
+    user: {
+      map_2d: { x: userMapX, y: userMapY },
+      z: Object.fromEntries(DIM_KEYS.map((k) => [k, personalDims[k].latent_z_sd])),
+      se: { ...userSe, map_x: seMapX, ...sePcs },
+      centiles: Object.fromEntries(DIM_KEYS.map((k) => [k, personalDims[k].world_centile])),
+      one_se_centile_bands: Object.fromEntries(DIM_KEYS.map((k) => [k, personalDims[k].one_se_centile_band])),
+      pca: { pc1: userPcs[0], pc2: userPcs[1], pc3: userPcs[2] },
+      derived_centiles: {
+        map_x: empPct(mxVals, userMapX),
+        pc1: empPct(p1Vals, userPcs[0]),
+        pc2: empPct(p2Vals, userPcs[1]),
+        pc3: empPct(p3Vals, userPcs[2]),
+      },
+      headline: personal.headline,
+      cultural_zones_containing_you_2d: personal.map_2d.cultural_zones_containing_you,
+      unusualness: personal.unusualness,
+      typical_native_distance_44: cd44.typical_native_reference_distance || 6.2,
+      closest_10_44q: cd44.closest_10 || [],
+      most_distant_5_44q: cd44.most_distant_5 || [],
+    },
+    dimensions, pca, zones, countries, palette: basePalette,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Application State & Axis Catalog
+// ---------------------------------------------------------------------------
+let DATA = INITIAL_DATA;
+
+const PRESETS = [
+  {
+    id: "secular_triad",
+    name: "Secular Triad Unpacked",
+    axes: ["permissive", "gender", "duty"],
+    yaw: -0.68, pitch: 0.44,
+    insight: "These three dimensions collapse linearly into TakeTest's 2D horizontal axis (+0.43·Perm + 0.40·Gender − 0.40·Duty, R² = 0.9999). Countries form a tight diagonal ribbon, while your profile (+0.72 Perm, −2.12 Gender, −1.25 Duty) floats completely detached off the manifold."
+  },
+  {
+    id: "map2d_civic",
+    name: "2D Map + Civic Strictness",
+    axes: ["map_x", "trust", "civic"],
+    yaw: -0.62, pitch: 0.42,
+    insight: "Snap to XY (2D) to see the original TakeTest map where you sit dead-center beside Slovakia (0.06 SD). Click '2D → 3D Reveal' or rotate to watch the occluded Civic Strictness axis drop you to 5th centile (−1.75 SD) — beneath all 92 countries."
+  },
+  {
+    id: "map2d_gender",
+    name: "2D Map + Gender Equality",
+    axes: ["map_x", "trust", "gender"],
+    yaw: -0.60, pitch: 0.40,
+    insight: "Pulling Gender Equality out of the 2D plane reveals your sharpest single-axis divergence: −2.12 SD (2nd centile), nearly 0.8 SD below Pakistan (the lowest country mean at 9th centile)."
+  },
+  {
+    id: "map2d_global",
+    name: "2D Map + Global Identity",
+    axes: ["map_x", "trust", "global"],
+    yaw: -0.64, pitch: 0.42,
+    insight: "Adds local-vs-global identity as the 3rd axis (your 38th centile / −0.43 SD aligns with Singapore & South Korea, below 80 countries)."
+  },
+  {
+    id: "pca_6d",
+    name: "6D PCA Cube (Max Variance)",
+    axes: ["pc1", "pc2", "pc3"],
+    yaw: -0.72, pitch: 0.46,
+    insight: "Unsupervised orthonormal 3D projection capturing the maximum total variance across all 6 dimensions of the 92 countries (projecting your 6D vector onto the country principal axes)."
+  }
+];
+
+const state = {
+  theme: "dark",
+  scale: "z",          // "z" | "centile"
+  projection: "perspective", // "perspective" | "ortho"
+  preset: "secular_triad",
+  axes: ["permissive", "gender", "duty"],
+  labelsMode: "smart",
+  tethersMode: "3d",
+  showDropLines: true,
+  showShadows: true,
+  showSE: true,
+  showCentroids: false,
+  autoSpin: false,
+  hiddenZones: new Set(),
+  hoveredZone: null,
+  selectedCode: "MN",
+  hoveredCode: null,
+  cam: { yaw: -0.68, pitch: 0.44, zoom: 1.05, panX: 0, panY: 0 },
+  vel: { yaw: 0, pitch: 0 },
+  anim: null,
+  sortCol: "dist3d",
+  sortAsc: true,
+  tableFilter: "",
+  tableZone: "ALL",
+};
+
+function buildAxisCatalog() {
+  const pca = DATA.pca;
+  const pPct = (i) => (pca.explained_variance_ratio[i] * 100).toFixed(1) + "% var";
+  const byKey = Object.fromEntries(DATA.dimensions.map((d) => [d.key, d]));
+  return {
+    permissive: { key: "permissive", label: "Moral permissiveness", short: "Permissiveness", low: byKey.permissive.low_pole, high: byKey.permissive.high_pole },
+    gender:     { key: "gender",     label: "Gender equality",      short: "Gender eq.",     low: byKey.gender.low_pole,     high: byKey.gender.high_pole },
+    duty:       { key: "duty",       label: "Duty ethic",           short: "Duty ethic",     low: byKey.duty.low_pole,       high: byKey.duty.high_pole },
+    civic:      { key: "civic",      label: "Civic strictness",     short: "Civic strict.",  low: byKey.civic.low_pole,      high: byKey.civic.high_pole },
+    trust:      { key: "trust",      label: "Trust",                short: "Trust",          low: byKey.trust.low_pole,      high: byKey.trust.high_pole },
+    global:     { key: "global",     label: "Global identity",      short: "Global id.",     low: byKey.global.low_pole,     high: byKey.global.high_pole },
+    map_x:      { key: "map_x",      label: "Secular vs. Traditional (2D X)", short: "Secular (2D X)", low: "Traditional values", high: "Secular values" },
+    pc1:        { key: "pc1",        label: `PC1 (${pPct(0)})`,     short: `PC1 (${pPct(0)})`, low: "−PC1 (Traditional)", high: "+PC1 (Secular)" },
+    pc2:        { key: "pc2",        label: `PC2 (${pPct(1)})`,     short: `PC2 (${pPct(1)})`, low: "−PC2", high: "+PC2" },
+    pc3:        { key: "pc3",        label: `PC3 (${pPct(2)})`,     short: `PC3 (${pPct(2)})`, low: "−PC3", high: "+PC3" },
+  };
+}
+
+function getCountryAxisVal(c, axisKey, scale) {
+  if (scale === "centile") {
+    if (axisKey in c.centiles) return c.centiles[axisKey];
+    return c.derived_centiles[axisKey];
+  }
+  if (axisKey === "map_x") return c.map_2d.x;
+  if (axisKey === "trust") return c.z.trust;
+  if (axisKey in c.z) return c.z[axisKey];
+  return c.pca[axisKey];
+}
+
+function getUserAxisVal(axisKey, scale) {
+  const u = DATA.user;
+  if (scale === "centile") {
+    if (axisKey in u.centiles) return u.centiles[axisKey];
+    return u.derived_centiles[axisKey];
+  }
+  if (axisKey === "map_x") return u.map_2d.x;
+  if (axisKey in u.z) return u.z[axisKey];
+  return u.pca[axisKey];
+}
+
+function getZoneCentroidVal(zObj, axisKey, scale) {
+  if (scale === "centile") {
+    if (axisKey in zObj.centroid_centiles) return zObj.centroid_centiles[axisKey];
+    const members = DATA.countries.filter((c) => c.zone === zObj.name);
+    return members.reduce((s, c) => s + getCountryAxisVal(c, axisKey, "centile"), 0) / Math.max(1, members.length);
+  }
+  if (axisKey === "map_x") return zObj.centroid_2d.x;
+  if (axisKey in zObj.centroid_z) return zObj.centroid_z[axisKey];
+  return zObj.centroid_pca[axisKey];
+}
+
+function getUserSeRadius(axisKey, scale) {
+  const u = DATA.user;
+  if (scale === "centile") {
+    if (axisKey in u.one_se_centile_bands) {
+      const [lo, hi] = u.one_se_centile_bands[axisKey];
+      return 0.5 * (hi - lo);
+    }
+    return 10;
+  }
+  return u.se[axisKey] || 0.45;
+}
+
+function getColorForKey(key) {
+  const entry = DATA.palette.by_key[key];
+  if (!entry) return state.theme === "dark" ? "#edebe4" : "#2f2e2a";
+  return state.theme === "dark" ? entry.dark_hex : entry.light_hex;
+}
+
+function getLumForKey(key) {
+  const entry = DATA.palette.by_key[key];
+  if (!entry) return 0.5;
+  return state.theme === "dark" ? entry.dark_luminance : entry.light_luminance;
+}
+
+function getContrastForKey(key) {
+  const entry = DATA.palette.by_key[key];
+  if (!entry) return 10.0;
+  return state.theme === "dark" ? entry.dark_contrast : entry.light_contrast;
+}
+
+// ---------------------------------------------------------------------------
+// 3D Geometry, Domain & Distance Computations
+// ---------------------------------------------------------------------------
+function computeCubeDomain() {
+  const [ax, ay, az] = state.axes;
+  if (state.scale === "centile") {
+    return {
+      min: [0, 0, 0],
+      max: [100, 100, 100],
+      span: 100,
+      ticks: [0, 25, 50, 75, 100],
+      zeroVal: 50,
+      unit: "%",
+    };
+  }
+  // Equal isotropic metric cube covering all countries + You across all 3 active axes
+  const vals = [];
+  for (const k of [ax, ay, az]) {
+    vals.push(getUserAxisVal(k, "z"));
+    for (const c of DATA.countries) vals.push(getCountryAxisVal(c, k, "z"));
+  }
+  const absMax = Math.max(1.5, ...vals.map((v) => Math.abs(v)));
+  const lim = Math.ceil((absMax + 0.18) * 2) / 2; // round up to clean 0.5 SD
+  const step = lim <= 2.5 ? 0.5 : 1.0;
+  const ticks = [];
+  for (let t = -lim; t <= lim + 1e-6; t += step) ticks.push(Number(t.toFixed(2)));
+  return {
+    min: [-lim, -lim, -lim],
+    max: [lim, lim, lim],
+    span: 2 * lim,
+    ticks,
+    zeroVal: 0,
+    unit: "SD",
+  };
+}
+
+function normalizeToCube(rawVec, domain) {
+  return [
+    ((rawVec[0] - domain.min[0]) / (domain.max[0] - domain.min[0])) * 2 - 1,
+    ((rawVec[1] - domain.min[1]) / (domain.max[1] - domain.min[1])) * 2 - 1,
+    ((rawVec[2] - domain.min[2]) / (domain.max[2] - domain.min[2])) * 2 - 1,
+  ];
+}
+
+function computeActive3DDistances() {
+  const [ax, ay, az] = state.axes;
+  const ux = getUserAxisVal(ax, "z");
+  const uy = getUserAxisVal(ay, "z");
+  const uz = getUserAxisVal(az, "z");
+  const list = DATA.countries.map((c) => {
+    const dx = getCountryAxisVal(c, ax, "z") - ux;
+    const dy = getCountryAxisVal(c, ay, "z") - uy;
+    const dz = getCountryAxisVal(c, az, "z") - uz;
+    const dist3d = Math.hypot(dx, dy, dz);
+    return { code: c.code, dist3d };
+  });
+  list.sort((a, b) => a.dist3d - b.dist3d);
+  const byCode = {};
+  list.forEach((item, idx) => {
+    byCode[item.code] = { dist3d: item.dist3d, rank3d: idx + 1 };
+  });
+  return { list, byCode };
+}
+
+// Camera transform: rotates cube space (X right, Y up, Z toward viewer at yaw=0, pitch=0)
+function rotatePoint(p, yaw, pitch) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  // Rotate around Y (yaw)
+  const x1 = p[0] * cy + p[2] * sy;
+  const z1 = -p[0] * sy + p[2] * cy;
+  const y1 = p[1];
+  // Rotate around X (pitch)
+  const y2 = y1 * cp - z1 * sp;
+  const z2 = y1 * sp + z1 * cp;
+  return [x1, y2, z2];
+}
+
+function projectPoint(p, cam, width, height, projection) {
+  const [rx, ry, rz] = rotatePoint(p, cam.yaw, cam.pitch);
+  const baseScale = Math.min(width, height) * 0.305 * cam.zoom;
+  const camDist = 5.4;
+  let persp = 1.0;
+  if (projection === "perspective") {
+    persp = camDist / Math.max(1.2, camDist - rz);
+  }
+  const sx = width * 0.5 + cam.panX + rx * baseScale * persp;
+  const sy = height * 0.52 + cam.panY - ry * baseScale * persp;
+  return { sx, sy, rx, ry, rz, persp, baseScale };
+}
+
+// ---------------------------------------------------------------------------
+// 3D Canvas Renderer
+// ---------------------------------------------------------------------------
+const canvas = document.getElementById("cube-canvas");
+const ctx = canvas ? canvas.getContext("2d") : null;
+let lastScreenPoints = [];
+let lastDomain = null;
+let lastDist3D = null;
+let lastAxisCat = null;
+
+function getThemeColors() {
+  const isDark = state.theme === "dark";
+  return {
+    bg: isDark ? "#062328" : "#faf9f5",
+    wallFill: isDark ? "rgba(11, 51, 57, 0.44)" : "rgba(232, 228, 216, 0.48)",
+    wallFillAlt: isDark ? "rgba(14, 62, 70, 0.44)" : "rgba(224, 219, 206, 0.48)",
+    grid: isDark ? "rgba(178, 202, 205, 0.14)" : "rgba(30, 42, 46, 0.12)",
+    gridZero: isDark ? "rgba(178, 202, 205, 0.36)" : "rgba(30, 42, 46, 0.32)",
+    edgeBack: isDark ? "rgba(178, 202, 205, 0.42)" : "rgba(30, 42, 46, 0.36)",
+    edgeFront: isDark ? "rgba(178, 202, 205, 0.16)" : "rgba(30, 42, 46, 0.15)",
+    text: isDark ? "#c7dce0" : "#2a3133",
+    textStrong: isDark ? "#e8f3f5" : "#111618",
+    textMuted: isDark ? "#8ab0b8" : "#5d676a",
+    rim: isDark ? "#04161a" : "#ffffff",
+    labelBg: isDark ? "rgba(5, 32, 36, 0.80)" : "rgba(250, 249, 245, 0.84)",
+    tether: isDark ? "rgba(237, 235, 228, 0.42)" : "rgba(47, 46, 42, 0.38)",
+    tetherSel: isDark ? "rgba(73, 172, 233, 0.85)" : "rgba(10, 95, 148, 0.85)",
+    seRing: isDark ? "rgba(237, 235, 228, 0.34)" : "rgba(47, 46, 42, 0.28)",
+  };
+}
+
+function resizeCanvas() {
+  if (!canvas || !ctx) return { w: 800, h: 600 };
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  const w = Math.max(300, Math.floor(rect.width));
+  const h = Math.max(300, Math.floor(rect.height));
+  if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w, h };
+}
+
+function drawSphere(cx, cy, r, hex, rimColor, highlightAlpha, ringColor) {
+  ctx.save();
+  const grad = ctx.createRadialGradient(cx - r * 0.32, cy - r * 0.32, r * 0.12, cx, cy, r);
+  grad.addColorStop(0, state.theme === "dark" ? "#ffffff" : "#ffffff");
+  grad.addColorStop(0.28, hex);
+  grad.addColorStop(1, hex);
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.globalAlpha = highlightAlpha;
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.0, r * 0.18);
+  ctx.strokeStyle = rimColor;
+  ctx.stroke();
+  if (ringColor) {
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + 3.8, 0, Math.PI * 2);
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = ringColor;
+    ctx.globalAlpha = 0.95;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawYouBeacon(cx, cy, r, hex, rimColor) {
+  ctx.save();
+  // Outer halo
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 2.1, 0, Math.PI * 2);
+  ctx.strokeStyle = hex;
+  ctx.globalAlpha = 0.30;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Crisp 8-point star / diamond beacon
+  ctx.globalAlpha = 1.0;
+  ctx.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const ang = (i * Math.PI) / 4 - Math.PI / 2;
+    const rad = i % 2 === 0 ? r * 1.48 : r * 0.62;
+    const px = cx + Math.cos(ang) * rad;
+    const py = cy + Math.sin(ang) * rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  ctx.fillStyle = hex;
+  ctx.fill();
+  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = rimColor;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function draw3DEllipse(centerCube, rx, ry, rz, plane, cam, w, h, color) {
+  const segs = 44;
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i <= segs; i++) {
+    const t = (i / segs) * Math.PI * 2;
+    let px = centerCube[0], py = centerCube[1], pz = centerCube[2];
+    if (plane === "xy") { px += rx * Math.cos(t); py += ry * Math.sin(t); }
+    else if (plane === "xz") { px += rx * Math.cos(t); pz += rz * Math.sin(t); }
+    else { py += ry * Math.cos(t); pz += rz * Math.sin(t); }
+    const pr = projectPoint([px, py, pz], cam, w, h, state.projection);
+    if (i === 0) ctx.moveTo(pr.sx, pr.sy); else ctx.lineTo(pr.sx, pr.sy);
+  }
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.15;
+  ctx.setLineDash([4, 3]);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function renderCube() {
+  if (!canvas || !ctx) return;
+  const { w, h } = resizeCanvas();
+  const tc = getThemeColors();
+  const domain = computeCubeDomain();
+  const dist3d = computeActive3DDistances();
+  const axisCat = buildAxisCatalog();
+  lastDomain = domain;
+  lastDist3D = dist3d;
+  lastAxisCat = axisCat;
+
+  ctx.fillStyle = tc.bg;
+  ctx.fillRect(0, 0, w, h);
+
+  const proj = (p) => projectPoint(p, state.cam, w, h, state.projection);
+
+  // Determine which 3 faces of the cube are the BACK walls (inward normal points toward camera +Z)
+  const sx = rotatePoint([1, 0, 0], state.cam.yaw, state.cam.pitch)[2];
+  const sy = rotatePoint([0, 1, 0], state.cam.yaw, state.cam.pitch)[2];
+  const sz = rotatePoint([0, 0, 1], state.cam.yaw, state.cam.pitch)[2];
+  const backX = sx >= 0 ? -1 : 1;
+  const backY = sy >= 0 ? -1 : 1;
+  const backZ = sz >= 0 ? -1 : 1;
+  const frontX = -backX, frontY = -backY, frontZ = -backZ;
+
+  // Draw the 3 back glass faces
+  const backFaces = [
+    {
+      name: "yz",
+      verts: [[backX, -1, -1], [backX, 1, -1], [backX, 1, 1], [backX, -1, 1]],
+      fill: tc.wallFill,
+    },
+    {
+      name: "xz",
+      verts: [[-1, backY, -1], [1, backY, -1], [1, backY, 1], [-1, backY, 1]],
+      fill: tc.wallFillAlt,
+    },
+    {
+      name: "xy",
+      verts: [[-1, -1, backZ], [1, -1, backZ], [1, 1, backZ], [-1, 1, backZ]],
+      fill: tc.wallFill,
+    },
+  ];
+
+  for (const face of backFaces) {
+    const pts = face.verts.map(proj);
+    ctx.beginPath();
+    pts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.sx, pt.sy) : ctx.lineTo(pt.sx, pt.sy)));
+    ctx.closePath();
+    ctx.fillStyle = face.fill;
+    ctx.fill();
+  }
+
+  // Draw coordinate gridlines on all 3 back faces
+  for (const tv of domain.ticks) {
+    const u = ((tv - domain.min[0]) / domain.span) * 2 - 1;
+    const isZero = Math.abs(tv - domain.zeroVal) < 1e-6;
+    ctx.strokeStyle = isZero ? tc.gridZero : tc.grid;
+    ctx.lineWidth = isZero ? 1.25 : 0.85;
+
+    const segs = [
+      // XY back wall (z = backZ)
+      [[u, -1, backZ], [u, 1, backZ]],
+      [[-1, u, backZ], [1, u, backZ]],
+      // XZ back wall (y = backY)
+      [[u, backY, -1], [u, backY, 1]],
+      [[-1, backY, u], [1, backY, u]],
+      // YZ back wall (x = backX)
+      [[backX, u, -1], [backX, u, 1]],
+      [[backX, -1, u], [backX, 1, u]],
+    ];
+    for (const [a, b] of segs) {
+      const pa = proj(a), pb = proj(b);
+      ctx.beginPath();
+      ctx.moveTo(pa.sx, pa.sy);
+      ctx.lineTo(pb.sx, pb.sy);
+      ctx.stroke();
+    }
+  }
+
+  // Draw back cube edges solid
+  const cubeVerts = [
+    [-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],
+    [-1,-1, 1],[1,-1, 1],[1,1, 1],[-1,1, 1],
+  ];
+  const cubeEdges = [
+    [0,1],[1,2],[2,3],[3,0],
+    [4,5],[5,6],[6,7],[7,4],
+    [0,4],[1,5],[2,6],[3,7],
+  ];
+  for (const [i, j] of cubeEdges) {
+    const a = cubeVerts[i], b = cubeVerts[j];
+    const touchesFrontCorner =
+      (a[0] === frontX && a[1] === frontY && a[2] === frontZ) ||
+      (b[0] === frontX && b[1] === frontY && b[2] === frontZ);
+    if (touchesFrontCorner) continue;
+    const pa = proj(a), pb = proj(b);
+    ctx.beginPath();
+    ctx.moveTo(pa.sx, pa.sy);
+    ctx.lineTo(pb.sx, pb.sy);
+    ctx.strokeStyle = tc.edgeBack;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+  }
+
+  // Compute user 3D cube coords
+  const [ax, ay, az] = state.axes;
+  const userRaw = [
+    getUserAxisVal(ax, state.scale),
+    getUserAxisVal(ay, state.scale),
+    getUserAxisVal(az, state.scale),
+  ];
+  const userCube = normalizeToCube(userRaw, domain);
+  const userProj = proj(userCube);
+  const youHex = getColorForKey("You");
+
+  // Optional 2D wall shadows of all visible countries on the XY back wall & XZ floor
+  if (state.showShadows) {
+    ctx.save();
+    for (const c of DATA.countries) {
+      if (state.hiddenZones.has(c.zone)) continue;
+      const raw = [
+        getCountryAxisVal(c, ax, state.scale),
+        getCountryAxisVal(c, ay, state.scale),
+        getCountryAxisVal(c, az, state.scale),
+      ];
+      const cp = normalizeToCube(raw, domain);
+      const hex = getColorForKey(c.zone);
+      // Shadow onto backZ wall (XY 2D projection!)
+      const pXY = proj([cp[0], cp[1], backZ]);
+      ctx.beginPath();
+      ctx.arc(pXY.sx, pXY.sy, 2.3, 0, Math.PI * 2);
+      ctx.fillStyle = hex;
+      ctx.globalAlpha = 0.24;
+      ctx.fill();
+      // Shadow onto backY floor (XZ projection)
+      const pXZ = proj([cp[0], backY, cp[2]]);
+      ctx.beginPath();
+      ctx.arc(pXZ.sx, pXZ.sy, 2.1, 0, Math.PI * 2);
+      ctx.globalAlpha = 0.16;
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Optional 3-Wall Drop-Lines for "You" and Selected Country
+  if (state.showDropLines) {
+    const drawDrop = (cubeP, color, alpha, dash) => {
+      const p0 = proj(cubeP);
+      const targets = [
+        [cubeP[0], cubeP[1], backZ],
+        [cubeP[0], backY, cubeP[2]],
+        [backX, cubeP[1], cubeP[2]],
+      ];
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash(dash);
+      for (const t of targets) {
+        const pt = proj(t);
+        ctx.beginPath();
+        ctx.moveTo(p0.sx, p0.sy);
+        ctx.lineTo(pt.sx, pt.sy);
+        ctx.stroke();
+        // Crosshair dot on wall
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(pt.sx, pt.sy, 3.4, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash(dash);
+      }
+      ctx.restore();
+    };
+    drawDrop(userCube, youHex, 0.58, [4, 4]);
+    if (state.selectedCode) {
+      const selC = DATA.countries.find((c) => c.code === state.selectedCode);
+      if (selC && !state.hiddenZones.has(selC.zone)) {
+        const sCube = normalizeToCube([
+          getCountryAxisVal(selC, ax, state.scale),
+          getCountryAxisVal(selC, ay, state.scale),
+          getCountryAxisVal(selC, az, state.scale),
+        ], domain);
+        drawDrop(sCube, getColorForKey(selC.zone), 0.45, [2, 3]);
+      }
+    }
+  }
+
+  // Optional ±1 SE Uncertainty Ellipsoid around "You"
+  if (state.showSE) {
+    const seCube = [
+      (getUserSeRadius(ax, state.scale) / domain.span) * 2,
+      (getUserSeRadius(ay, state.scale) / domain.span) * 2,
+      (getUserSeRadius(az, state.scale) / domain.span) * 2,
+    ];
+    draw3DEllipse(userCube, seCube[0], seCube[1], seCube[2], "xy", state.cam, w, h, tc.seRing);
+    draw3DEllipse(userCube, seCube[0], seCube[1], seCube[2], "xz", state.cam, w, h, tc.seRing);
+    draw3DEllipse(userCube, seCube[0], seCube[1], seCube[2], "yz", state.cam, w, h, tc.seRing);
+  }
+
+  // Determine tethered neighbor codes
+  const tetherCodes = new Set();
+  if (state.tethersMode === "3d") {
+    dist3d.list.slice(0, 5).forEach((x) => tetherCodes.add(x.code));
+  } else if (state.tethersMode === "6d") {
+    DATA.countries.slice().sort((a, b) => a.distance_6d - b.distance_6d).slice(0, 5).forEach((c) => tetherCodes.add(c.code));
+  }
+  if (state.tethersMode !== "off" && state.selectedCode) {
+    tetherCodes.add(state.selectedCode);
+  }
+
+  // Build renderables for depth sorting
+  const renderables = [];
+  const screenPoints = [];
+
+  for (const c of DATA.countries) {
+    if (state.hiddenZones.has(c.zone)) continue;
+    const raw = [
+      getCountryAxisVal(c, ax, state.scale),
+      getCountryAxisVal(c, ay, state.scale),
+      getCountryAxisVal(c, az, state.scale),
+    ];
+    const cubeP = normalizeToCube(raw, domain);
+    const pr = proj(cubeP);
+    const isSel = c.code === state.selectedCode;
+    const isHov = c.code === state.hoveredCode;
+    const isTether = tetherCodes.has(c.code);
+    const zoneDim = state.hoveredZone && state.hoveredZone !== c.zone;
+    const baseR = isSel || isHov ? 6.8 : isTether ? 5.6 : 4.7;
+    const r = baseR * (state.projection === "perspective" ? Math.max(0.74, Math.min(1.38, pr.persp)) : 1.0);
+    const item = {
+      kind: "country",
+      country: c,
+      raw,
+      cubeP,
+      pr,
+      r,
+      hex: getColorForKey(c.zone),
+      isSel,
+      isHov,
+      isTether,
+      alpha: zoneDim ? 0.20 : 0.96,
+    };
+    renderables.push(item);
+    screenPoints.push(item);
+  }
+
+  // Zone Centroids (optional)
+  if (state.showCentroids) {
+    for (const z of DATA.zones) {
+      if (state.hiddenZones.has(z.name)) continue;
+      const raw = [
+        getZoneCentroidVal(z, ax, state.scale),
+        getZoneCentroidVal(z, ay, state.scale),
+        getZoneCentroidVal(z, az, state.scale),
+      ];
+      const cubeP = normalizeToCube(raw, domain);
+      const pr = proj(cubeP);
+      renderables.push({
+        kind: "centroid",
+        zone: z,
+        pr,
+        hex: getColorForKey(z.name),
+      });
+    }
+  }
+
+  // Add "You"
+  const youItem = {
+    kind: "you",
+    raw: userRaw,
+    cubeP: userCube,
+    pr: userProj,
+    r: 6.5 * (state.projection === "perspective" ? Math.max(0.85, Math.min(1.32, userProj.persp)) : 1.0),
+    hex: youHex,
+  };
+  renderables.push(youItem);
+  screenPoints.push(youItem);
+  lastScreenPoints = screenPoints;
+
+  // Draw tether lines from You to tethered countries (behind spheres)
+  if (state.tethersMode !== "off") {
+    for (const item of screenPoints) {
+      if (item.kind !== "country" || !tetherCodes.has(item.country.code)) continue;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(userProj.sx, userProj.sy);
+      ctx.lineTo(item.pr.sx, item.pr.sy);
+      ctx.strokeStyle = item.isSel ? tc.tetherSel : tc.tether;
+      ctx.lineWidth = item.isSel ? 2.1 : 1.25;
+      if (!item.isSel) ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      // Midpoint distance pill for selected country
+      if (item.isSel) {
+        const mx = 0.5 * (userProj.sx + item.pr.sx);
+        const my = 0.5 * (userProj.sy + item.pr.sy);
+        const d3 = dist3d.byCode[item.country.code].dist3d;
+        const txt = `${d3.toFixed(2)} SD (3D)`;
+        ctx.font = "600 10.5px " + getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
+        const tw = ctx.measureText(txt).width + 10;
+        ctx.fillStyle = tc.labelBg;
+        ctx.fillRect(mx - tw / 2, my - 9, tw, 17);
+        ctx.strokeStyle = tc.tetherSel;
+        ctx.lineWidth = 1;
+        ctx.strokeRect(mx - tw / 2, my - 9, tw, 17);
+        ctx.fillStyle = tc.textStrong;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(txt, mx, my);
+      }
+      ctx.restore();
+    }
+  }
+
+  // Painter's algorithm sort: back to front (ascending rz)
+  renderables.sort((a, b) => a.pr.rz - b.pr.rz);
+
+  for (const item of renderables) {
+    if (item.kind === "country") {
+      const ring = item.isSel ? tc.tetherSel : item.isHov ? tc.textStrong : null;
+      drawSphere(item.pr.sx, item.pr.sy, item.r, item.hex, tc.rim, item.alpha, ring);
+    } else if (item.kind === "centroid") {
+      ctx.save();
+      ctx.translate(item.pr.sx, item.pr.sy);
+      ctx.rotate(Math.PI / 4);
+      ctx.strokeStyle = item.hex;
+      ctx.fillStyle = tc.bg;
+      ctx.lineWidth = 2.0;
+      ctx.fillRect(-5.5, -5.5, 11, 11);
+      ctx.strokeRect(-5.5, -5.5, 11, 11);
+      ctx.restore();
+    } else if (item.kind === "you") {
+      drawYouBeacon(item.pr.sx, item.pr.sy, item.r, item.hex, tc.rim);
+    }
+  }
+
+  // Draw the 3 front wireframe cube edges subtly on top
+  ctx.save();
+  ctx.strokeStyle = tc.edgeFront;
+  ctx.lineWidth = 1.0;
+  ctx.setLineDash([4, 4]);
+  for (const [i, j] of cubeEdges) {
+    const a = cubeVerts[i], b = cubeVerts[j];
+    const touchesFrontCorner =
+      (a[0] === frontX && a[1] === frontY && a[2] === frontZ) ||
+      (b[0] === frontX && b[1] === frontY && b[2] === frontZ);
+    if (!touchesFrontCorner) continue;
+    const pa = proj(a), pb = proj(b);
+    ctx.beginPath();
+    ctx.moveTo(pa.sx, pa.sy);
+    ctx.lineTo(pb.sx, pb.sy);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // Draw Axis Ticks & Outer Silhouette Axis Titles
+  drawAxesAnnotations(proj, domain, axisCat, tc, backX, backY, backZ, frontX, frontY, frontZ);
+
+  // Anti-colliding Point Labels
+  if (state.labelsMode !== "off") {
+    drawSmartLabels(screenPoints, dist3d, tc);
+  }
+
+  // Update HUDs
+  updateCameraHud(dist3d, domain, w, h, userProj, screenPoints);
+}
+
+function drawAxesAnnotations(proj, domain, axisCat, tc, backX, backY, backZ, frontX, frontY, frontZ) {
+  const monoFont = "10.5px " + getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
+  const titleFont = "600 11.8px " + getComputedStyle(document.documentElement).getPropertyValue("--font-sans");
+  const [ax, ay, az] = state.axes;
+
+  // Choose clean outer silhouette edges for X, Y, Z labels
+  const centerProj = proj([0, 0, 0]);
+  const axisDefs = [
+    {
+      key: ax, prefix: "X",
+      p0: [-1, backY, frontZ], p1: [1, backY, frontZ],
+      tickDir: [0, backY, frontZ],
+      valPt: (u) => [u, backY, frontZ],
+    },
+    {
+      key: ay, prefix: "Y",
+      p0: [backX, -1, frontZ], p1: [backX, 1, frontZ],
+      valPt: (u) => [backX, u, frontZ],
+    },
+    {
+      key: az, prefix: "Z",
+      p0: [frontX, backY, -1], p1: [frontX, backY, 1],
+      valPt: (u) => [frontX, backY, u],
+    },
+  ];
+
+  ctx.save();
+  for (const ad of axisDefs) {
+    const a = proj(ad.p0), b = proj(ad.p1);
+    const edgeLen = Math.hypot(b.sx - a.sx, b.sy - a.sy);
+    if (edgeLen < 24) continue; // Foreshortened directly into camera (occluded axis!)
+
+    const midX = 0.5 * (a.sx + b.sx), midY = 0.5 * (a.sy + b.sy);
+    let outX = midX - centerProj.sx, outY = midY - centerProj.sy;
+    const outLen = Math.hypot(outX, outY) || 1;
+    outX /= outLen; outY /= outLen;
+
+    // Tick numbers
+    ctx.font = monoFont;
+    ctx.fillStyle = tc.textMuted;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const stepSkip = edgeLen < 170 ? 2 : 1;
+    domain.ticks.forEach((tv, idx) => {
+      if (idx % stepSkip !== 0 && idx !== domain.ticks.length - 1) return;
+      const u = ((tv - domain.min[0]) / domain.span) * 2 - 1;
+      const tp = proj(ad.valPt(u));
+      const label = state.scale === "centile" ? `${tv}%` : (tv > 0 ? `+${tv}` : `${tv}`);
+      ctx.fillText(label, tp.sx + outX * 14, tp.sy + outY * 14);
+    });
+
+    // Axis title
+    const meta = axisCat[ad.key];
+    const titleText = `${ad.prefix}: ${meta.label}`;
+    ctx.font = titleFont;
+    ctx.fillStyle = tc.textStrong;
+    ctx.fillText(titleText, midX + outX * 33, midY + outY * 33);
+
+    // Pole hints near ends when edge is long enough
+    if (edgeLen > 180) {
+      ctx.font = "10px " + getComputedStyle(document.documentElement).getPropertyValue("--font-sans");
+      ctx.fillStyle = tc.textMuted;
+      ctx.fillText("◂ " + meta.low.slice(0, 22), a.sx + outX * 26, a.sy + outY * 26);
+      ctx.fillText(meta.high.slice(0, 22) + " ▸", b.sx + outX * 26, b.sy + outY * 26);
+    }
+  }
+  ctx.restore();
+}
+
+function drawSmartLabels(screenPoints, dist3d, tc) {
+  const placed = [];
+  const collides = (x, y, w, h) => {
+    for (const b of placed) {
+      if (x < b.x + b.w && x + w > b.x && y < b.y + b.h && y + h > b.y) return true;
+    }
+    return false;
+  };
+
+  const top3dCodes = new Set(dist3d.list.slice(0, 5).map((x) => x.code));
+  const headlineCodes = new Set(["MN", "SK", "SE", "PK", "KR", "US", "JP", "NL", "PE", "ET"]);
+
+  const candidates = [];
+  for (const sp of screenPoints) {
+    if (sp.kind === "you") {
+      candidates.push({ sp, text: "YOU", prio: 1000, bold: true, color: sp.hex });
+      continue;
+    }
+    if (sp.kind !== "country") continue;
+    const c = sp.country;
+    const isTop = top3dCodes.has(c.code);
+    if (state.labelsMode === "neighbors" && !sp.isSel && !sp.isHov && !isTop) continue;
+    let prio = 10 + sp.pr.rz * 3;
+    if (sp.isHov) prio = 900;
+    else if (sp.isSel) prio = 850;
+    else if (c.code === "MN" || c.code === "SK") prio = 600;
+    else if (isTop) prio = 500 - dist3d.byCode[c.code].rank3d;
+    else if (headlineCodes.has(c.code)) prio = 300;
+    const labelText =
+      state.labelsMode === "all" && !sp.isSel && !sp.isHov
+        ? c.code
+        : sp.isSel || sp.isHov || c.code === "MN" || c.code === "SK" || isTop
+        ? `${c.name}`
+        : c.code;
+    candidates.push({ sp, text: labelText, prio, bold: sp.isSel || sp.isHov, color: tc.textStrong });
+  }
+
+  candidates.sort((a, b) => b.prio - a.prio);
+
+  ctx.save();
+  const sans = getComputedStyle(document.documentElement).getPropertyValue("--font-sans");
+  const mono = getComputedStyle(document.documentElement).getPropertyValue("--font-mono");
+  for (const cand of candidates) {
+    const isYou = cand.sp.kind === "you";
+    ctx.font = (cand.bold || isYou ? "600 " : "500 ") + (isYou ? "11.5px " + mono : "11px " + sans);
+    const tw = ctx.measureText(cand.text).width;
+    const padX = isYou ? 5 : 3;
+    const bw = tw + padX * 2;
+    const bh = 15;
+    const lx = cand.sp.pr.sx + cand.sp.r + 5;
+    const ly = cand.sp.pr.sy - bh / 2;
+
+    if (!isYou && !cand.sp.isHov && !cand.sp.isSel && state.labelsMode !== "all" && collides(lx, ly, bw, bh)) {
+      continue;
+    }
+    placed.push({ x: lx - 2, y: ly - 1, w: bw + 4, h: bh + 2 });
+
+    if (isYou || cand.sp.isSel || cand.sp.isHov) {
+      ctx.fillStyle = tc.labelBg;
+      ctx.fillRect(lx, ly, bw, bh);
+      ctx.strokeStyle = isYou ? cand.color : tc.tetherSel;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(lx, ly, bw, bh);
+    }
+    ctx.fillStyle = isYou ? cand.color : cand.bold ? tc.textStrong : tc.text;
+    ctx.textAlign = "left";
+    ctx.textBaseline = "middle";
+    ctx.fillText(cand.text, lx + padX, ly + bh / 2 + 0.5);
+  }
+  ctx.restore();
+}
+
+function updateCameraHud(dist3d, domain, w, h, userProj, screenPoints) {
+  const camHud = document.getElementById("hud-camera");
+  if (camHud) {
+    const yawDeg = Math.round((((state.cam.yaw * 180) / Math.PI) % 360 + 360) % 360);
+    const pitchDeg = Math.round((state.cam.pitch * 180) / Math.PI);
+    camHud.textContent = `Yaw ${yawDeg}° · Pitch ${pitchDeg}° · Zoom ${state.cam.zoom.toFixed(2)}× · ${state.projection === "ortho" ? "Ortho" : "Persp"}`;
+  }
+
+  // Live Occlusion Meter comparing Screen 2D Apparent Distance vs True 3D Distance for Selected/Hovered Country
+  const occHud = document.getElementById("hud-occlusion");
+  if (occHud) {
+    const targetCode = state.hoveredCode || state.selectedCode || dist3d.list[0].code;
+    const targetSp = screenPoints.find((s) => s.kind === "country" && s.country.code === targetCode);
+    if (targetSp) {
+      const c = targetSp.country;
+      const d3 = dist3d.byCode[c.code].dist3d;
+      // Rotate vector (target - you) in z-space into current camera frame to measure exact screen-plane vs depth occlusion!
+      const [ax, ay, az] = state.axes;
+      const dv = [
+        getCountryAxisVal(c, ax, "z") - getUserAxisVal(ax, "z"),
+        getCountryAxisVal(c, ay, "z") - getUserAxisVal(ay, "z"),
+        getCountryAxisVal(c, az, "z") - getUserAxisVal(az, "z"),
+      ];
+      const [rx, ry, rz] = rotatePoint(dv, state.cam.yaw, state.cam.pitch);
+      const apparent2D = Math.hypot(rx, ry);
+      const hiddenDepth = Math.abs(rz);
+      const hiddenPct = d3 > 1e-6 ? Math.round((hiddenDepth / d3) * 100) : 0;
+      occHud.innerHTML =
+        `<div class="hud-title">Live Occlusion Meter · ${c.name} (${c.code})</div>` +
+        `<div class="hud-row"><span>Screen 2D apparent dist:</span><span class="mono">${apparent2D.toFixed(2)} SD</span></div>` +
+        `<div class="hud-row"><span>Hidden depth (along sightline):</span><span class="mono">${hiddenDepth.toFixed(2)} SD (${hiddenPct}%)</span></div>` +
+        `<div class="hud-row"><span>True Active 3D / Full 6D:</span><span class="mono">${d3.toFixed(2)} / ${c.distance_6d.toFixed(2)} SD</span></div>`;
+    }
+  }
+
+  // Active 3D Nearest 3 HUD
+  const nearHud = document.getElementById("hud-nearest");
+  if (nearHud) {
+    const top3 = dist3d.list.slice(0, 3).map((x, idx) => {
+      const c = DATA.countries.find((k) => k.code === x.code);
+      return `<div class="hud-row hud-near-row" data-code="${c.code}" title="Click to inspect ${c.name}"><span>#${idx + 1} ${c.name}</span><span class="mono">${x.dist3d.toFixed(2)} SD</span></div>`;
+    }).join("");
+    nearHud.innerHTML = `<div class="hud-title">Closest in Active 3D Cube</div>${top3}`;
+    nearHud.querySelectorAll(".hud-near-row").forEach((el) => {
+      el.addEventListener("click", () => selectCountry(el.dataset.code));
+    });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Camera Animation & Pointer Interaction
+// ---------------------------------------------------------------------------
+function animateCameraTo(target, durationMs = 650, nextAnim = null) {
+  const start = { ...state.cam };
+  const t0 = performance.now();
+  state.vel.yaw = 0; state.vel.pitch = 0;
+  state.anim = { start, target: { ...start, ...target }, t0, durationMs, nextAnim };
+}
+
+function stepLoop(now) {
+  let dirty = false;
+  if (state.anim) {
+    const p = Math.min(1, (now - state.anim.t0) / state.anim.durationMs);
+    const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    for (const k of ["yaw", "pitch", "zoom", "panX", "panY"]) {
+      state.cam[k] = state.anim.start[k] + (state.anim.target[k] - state.anim.start[k]) * ease;
+    }
+    dirty = true;
+    if (p >= 1) {
+      const next = state.anim.nextAnim;
+      state.anim = null;
+      if (next) next();
+    }
+  } else {
+    if (state.autoSpin) {
+      state.cam.yaw += 0.0045;
+      dirty = true;
+    }
+    if (Math.abs(state.vel.yaw) > 1e-4 || Math.abs(state.vel.pitch) > 1e-4) {
+      state.cam.yaw += state.vel.yaw;
+      state.cam.pitch = Math.max(-1.52, Math.min(1.52, state.cam.pitch + state.vel.pitch));
+      state.vel.yaw *= 0.88;
+      state.vel.pitch *= 0.88;
+      dirty = true;
+    }
+  }
+  if (dirty) renderCube();
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(stepLoop);
+}
+
+function hitTestCanvas(clientX, clientY) {
+  if (!canvas) return null;
+  const rect = canvas.getBoundingClientRect();
+  const mx = clientX - rect.left;
+  const my = clientY - rect.top;
+  let best = null, bestDist = 14;
+  for (const sp of lastScreenPoints) {
+    if (sp.kind !== "country" && sp.kind !== "you") continue;
+    const d = Math.hypot(sp.pr.sx - mx, sp.pr.sy - my);
+    if (d < bestDist) { bestDist = d; best = sp; }
+  }
+  return best;
+}
+
+function updateTooltip(hit, clientX, clientY) {
+  const tt = document.getElementById("hover-tooltip");
+  if (!tt || !canvas) return;
+  if (!hit) {
+    tt.classList.remove("visible");
+    return;
+  }
+  const rect = canvas.parentElement.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top;
+  const [ax, ay, az] = state.axes;
+  const fmtVal = (v) => (state.scale === "centile" ? `${Math.round(v)}%` : `${v >= 0 ? "+" : ""}${v.toFixed(2)} SD`);
+
+  if (hit.kind === "you") {
+    tt.innerHTML =
+      `<div class="tt-head"><span><span class="tt-dot" style="background:${hit.hex}"></span> YOU (Personal Placement)</span></div>` +
+      `<div class="hud-row"><span>${lastAxisCat[ax].short}:</span><span class="mono">${fmtVal(hit.raw[0])}</span></div>` +
+      `<div class="hud-row"><span>${lastAxisCat[ay].short}:</span><span class="mono">${fmtVal(hit.raw[1])}</span></div>` +
+      `<div class="hud-row"><span>${lastAxisCat[az].short}:</span><span class="mono">${fmtVal(hit.raw[2])}</span></div>` +
+      `<div style="margin-top:4px;color:var(--warn-text)">Farther from nearest country than ${DATA.user.unusualness.distance_to_nearest_country.farther_than_world_pct}% worldwide</div>`;
+  } else {
+    const c = hit.country;
+    const d3 = lastDist3D.byCode[c.code];
+    const q44Txt = c.q44 ? `<div class="hud-row"><span>44-item distance:</span><span class="mono">${c.q44.distance_displayed} (${c.q44.kind === "closest" ? "#" + c.q44.rank : "far #" + c.q44.rank_from_farthest})</span></div>` : "";
+    tt.innerHTML =
+      `<div class="tt-head"><span><span class="tt-dot" style="background:${hit.hex}"></span> ${c.name} (${c.code})</span><span class="badge">${c.zone}</span></div>` +
+      `<div class="hud-row"><span>Active 3D dist:</span><span class="mono">${d3.dist3d.toFixed(2)} SD (#${d3.rank3d})</span></div>` +
+      `<div class="hud-row"><span>2D Map / 6D dist:</span><span class="mono">${c.distance_2d.toFixed(2)} (#${c.rank_2d}) / ${c.distance_6d.toFixed(2)} (#${c.rank_6d})</span></div>` +
+      q44Txt +
+      `<div style="margin-top:4px;border-top:1px solid var(--border);padding-top:4px">` +
+      `<div class="hud-row"><span>${lastAxisCat[ax].short}:</span><span class="mono">${fmtVal(hit.raw[0])}</span></div>` +
+      `<div class="hud-row"><span>${lastAxisCat[ay].short}:</span><span class="mono">${fmtVal(hit.raw[1])}</span></div>` +
+      `<div class="hud-row"><span>${lastAxisCat[az].short}:</span><span class="mono">${fmtVal(hit.raw[2])}</span></div>` +
+      `</div>`;
+  }
+
+  tt.classList.add("visible");
+  const left = x + 16 + tt.offsetWidth > rect.width ? Math.max(8, x - tt.offsetWidth - 14) : x + 16;
+  const top = y + 14 + tt.offsetHeight > rect.height ? Math.max(8, y - tt.offsetHeight - 10) : y + 14;
+  tt.style.left = left + "px";
+  tt.style.top = top + "px";
+}
+
+function bindCanvasEvents() {
+  if (!canvas) return;
+  let dragging = false, dragMode = "orbit", lastX = 0, lastY = 0, movedPx = 0;
+
+  canvas.addEventListener("pointerdown", (e) => {
+    dragging = true;
+    movedPx = 0;
+    dragMode = e.button === 2 || e.shiftKey ? "pan" : "orbit";
+    lastX = e.clientX; lastY = e.clientY;
+    state.anim = null;
+    state.vel.yaw = 0; state.vel.pitch = 0;
+    canvas.classList.add("dragging");
+    if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+  });
+
+  canvas.addEventListener("pointermove", (e) => {
+    if (dragging) {
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      movedPx += Math.hypot(dx, dy);
+      lastX = e.clientX; lastY = e.clientY;
+      if (dragMode === "pan") {
+        state.cam.panX += dx;
+        state.cam.panY += dy;
+      } else {
+        state.cam.yaw += dx * 0.0085;
+        state.cam.pitch = Math.max(-1.52, Math.min(1.52, state.cam.pitch + dy * 0.0085));
+        state.vel.yaw = dx * 0.0022;
+        state.vel.pitch = dy * 0.0022;
+      }
+      renderCube();
+      return;
+    }
+    const hit = hitTestCanvas(e.clientX, e.clientY);
+    const nextHover = hit && hit.kind === "country" ? hit.country.code : null;
+    canvas.classList.toggle("hovering", Boolean(hit));
+    updateTooltip(hit, e.clientX, e.clientY);
+    if (nextHover !== state.hoveredCode) {
+      state.hoveredCode = nextHover;
+      renderCube();
+    }
+  });
+
+  canvas.addEventListener("pointerup", (e) => {
+    if (!dragging) return;
+    dragging = false;
+    canvas.classList.remove("dragging");
+    if (movedPx < 5) {
+      const hit = hitTestCanvas(e.clientX, e.clientY);
+      if (hit && hit.kind === "country") {
+        selectCountry(hit.country.code);
+      }
+    }
+  });
+
+  canvas.addEventListener("pointerleave", () => {
+    if (state.hoveredCode) { state.hoveredCode = null; renderCube(); }
+    updateTooltip(null, 0, 0);
+  });
+
+  canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    state.anim = null;
+    const factor = e.deltaY < 0 ? 1.11 : 0.90;
+    state.cam.zoom = Math.max(0.45, Math.min(4.0, state.cam.zoom * factor));
+    renderCube();
+  }, { passive: false });
+
+  canvas.addEventListener("dblclick", () => resetCamera());
+}
+
+// ---------------------------------------------------------------------------
+// UI Rendering: KPIs, Presets, Legend, Luminosity Audit, Inspector, Tables
+// ---------------------------------------------------------------------------
+function renderHeaderAndKpis() {
+  const m = DATA.meta, u = DATA.user;
+  const dist3d = computeActive3DDistances();
+  const best3d = DATA.countries.find((c) => c.code === dist3d.list[0].code);
+
+  const metaEl = document.getElementById("header-meta");
+  if (metaEl) {
+    metaEl.innerHTML =
+      `<span>${m.reference_dataset.name} (~${m.reference_dataset.approx_respondents.toLocaleString()} respondents)</span> · ` +
+      `<span>${m.reference_dataset.n_countries} Countries · 8 Cultural Zones · 6 Value Dimensions</span> · ` +
+      `<span>Captured ${m.captured_at}</span>`;
+  }
+
+  const kpiEl = document.getElementById("kpi-strip");
+  if (kpiEl) {
+    const h2 = u.headline.closest_on_2d_values_map;
+    const h44 = u.headline.closest_on_all_44_answers;
+    const outDims = DATA.dimensions.filter((d) => d.outside_all_92).map((d) => `${d.label.split(" ")[0]} (${d.user_centile}%)`).join(", ");
+    kpiEl.innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">2D Map Closest (Occluded)</div>
+        <div class="kpi-val">${h2.country} <span class="badge">${h2.distance_2d_sd.toFixed(3)} SD</span></div>
+        <div class="kpi-sub">Origin illusion: 2D (${u.map_2d.x.toFixed(2)}, +${u.map_2d.y.toFixed(2)}) inside Catholic/Orthodox/LatAm hulls</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active 3D Cube Closest</div>
+        <div class="kpi-val">${best3d.name} <span class="badge ok">${dist3d.list[0].dist3d.toFixed(2)} SD</span></div>
+        <div class="kpi-sub">${best3d.zone} · 2D rank #${best3d.rank_2d} → 6D rank #${best3d.rank_6d}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">True 44-Item &amp; 6D Closest</div>
+        <div class="kpi-val">${h44.country} <span class="badge warn">dist ${h44.distance} vs 6.2 native</span></div>
+        <div class="kpi-sub">More typical than ${h44.more_typical_than_pct_of_natives}% of natives · Farther than ${u.unusualness.distance_to_nearest_country.farther_than_world_pct}% worldwide (${u.unusualness.distance_to_nearest_country.farther_than_site_takers_pct}% site)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Outside All 92 Country Means</div>
+        <div class="kpi-val">3 of 6 Axes <span class="badge warn">Global Outlier</span></div>
+        <div class="kpi-sub">Below every country mean on: ${outDims}</div>
+      </div>`;
+  }
+}
+
+function renderPresetsAndAxisSelectors() {
+  const row = document.getElementById("presets-row");
+  if (row) {
+    row.innerHTML = PRESETS.map(
+      (p) => `<button class="preset-btn ${state.preset === p.id ? "active" : ""}" data-preset="${p.id}">${p.name}</button>`
+    ).join("");
+    row.querySelectorAll("button").forEach((btn) => {
+      btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
+    });
+  }
+
+  const cat = buildAxisCatalog();
+  const optionsHtml = Object.values(cat)
+    .map((a) => `<option value="${a.key}">${a.label}</option>`)
+    .join("");
+  ["sel-x", "sel-y", "sel-z"].forEach((id, idx) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = optionsHtml;
+    sel.value = state.axes[idx];
+  });
+
+  const insightEl = document.getElementById("preset-insight");
+  if (insightEl) {
+    const p = PRESETS.find((x) => x.id === state.preset);
+    if (p) {
+      insightEl.innerHTML = `<strong>${p.name}:</strong> ${p.insight}`;
+    } else {
+      insightEl.innerHTML = `<strong>Custom 3D Cube:</strong> X = ${cat[state.axes[0]].label} · Y = ${cat[state.axes[1]].label} · Z = ${cat[state.axes[2]].label}.`;
+    }
+  }
+}
+
+function renderLegendAndAudit() {
+  const listEl = document.getElementById("legend-list");
+  if (!listEl) return;
+
+  const youHex = getColorForKey("You");
+  const youLum = getLumForKey("You");
+  const youCr = getContrastForKey("You");
+
+  const rows = [
+    `<div class="legend-item you-item">
+      <span class="swatch diamond" style="background:${youHex}"></span>
+      <span class="legend-name">YOU (Beacon)</span>
+      <span class="legend-lum mono">Y=${youLum.toFixed(3)} · ${youCr.toFixed(1)}:1</span>
+      <span class="badge">You</span>
+    </div>`,
+  ];
+
+  const zoneCounts = Object.fromEntries(DATA.zones.map((z) => [z.name, z.n_countries]));
+  for (const entry of DATA.palette.entries) {
+    if (entry.key === "You") continue;
+    const zname = entry.key;
+    const hex = getColorForKey(zname);
+    const lum = getLumForKey(zname);
+    const cr = getContrastForKey(zname);
+    const muted = state.hiddenZones.has(zname);
+    rows.push(
+      `<div class="legend-item ${muted ? "muted" : ""}" data-zone="${zname}">
+        <span class="swatch" style="background:${hex}"></span>
+        <span class="legend-name" title="${zname} (${entry.name})">${zname} <span style="color:var(--text-muted);font-weight:400">(${zoneCounts[zname] || 0})</span></span>
+        <span class="legend-lum mono">Y=${lum.toFixed(2)} · ${cr.toFixed(1)}:1</span>
+        <button class="legend-solo" data-solo="${zname}" title="Solo ${zname}">Solo</button>
+      </div>`
+    );
+  }
+  listEl.innerHTML = rows.join("");
+
+  listEl.querySelectorAll(".legend-item[data-zone]").forEach((el) => {
+    const zn = el.dataset.zone;
+    el.addEventListener("click", (e) => {
+      if (e.target && e.target.dataset && e.target.dataset.solo) {
+        e.stopPropagation();
+        const allZones = DATA.zones.map((z) => z.name);
+        const alreadySolo = state.hiddenZones.size === allZones.length - 1 && !state.hiddenZones.has(zn);
+        state.hiddenZones.clear();
+        if (!alreadySolo) allZones.forEach((z) => { if (z !== zn) state.hiddenZones.add(z); });
+        renderLegendAndAudit();
+        renderCube();
+        return;
+      }
+      if (state.hiddenZones.has(zn)) state.hiddenZones.delete(zn);
+      else state.hiddenZones.add(zn);
+      renderLegendAndAudit();
+      renderCube();
+    });
+    el.addEventListener("mouseenter", () => {
+      state.hoveredZone = zn;
+      renderCube();
+    });
+    el.addEventListener("mouseleave", () => {
+      state.hoveredZone = null;
+      renderCube();
+    });
+  });
+
+  // Live JS CIEDE2000 & WCAG Audit over visible zones + You
+  const activeEntries = DATA.palette.entries.filter((e) => e.key === "You" || !state.hiddenZones.has(e.key));
+  const bgHex = state.theme === "dark" ? DATA.palette.dark_bg : DATA.palette.light_bg;
+  const hexes = activeEntries.map((e) => (state.theme === "dark" ? e.dark_hex : e.light_hex));
+  const lums = hexes.map(relativeLuminance);
+  const crs = hexes.map((hx) => contrastRatio(hx, bgHex));
+  let minDe = Infinity, deSum = 0, pairs = 0, closestPair = ["—", "—"];
+  for (let i = 0; i < activeEntries.length; i++) {
+    for (let j = i + 1; j < activeEntries.length; j++) {
+      const de = ciede2000(hexes[i], hexes[j]);
+      deSum += de; pairs++;
+      if (de < minDe) { minDe = de; closestPair = [activeEntries[i].key, activeEntries[j].key]; }
+    }
+  }
+  const auditGrid = document.getElementById("audit-grid");
+  if (auditGrid) {
+    auditGrid.innerHTML = `
+      <div class="audit-cell"><div class="k">Min Pairwise ΔE₀₀ (${activeEntries.length} active)</div><div class="v mono">${pairs ? minDe.toFixed(2) : "—"}</div></div>
+      <div class="audit-cell"><div class="k">Mean Pairwise ΔE₀₀</div><div class="v mono">${pairs ? (deSum / pairs).toFixed(2) : "—"}</div></div>
+      <div class="audit-cell"><div class="k">Min WCAG Contrast vs ${bgHex}</div><div class="v mono">${crs.length ? Math.min(...crs).toFixed(2) + ":1" : "—"}</div></div>
+      <div class="audit-cell"><div class="k">Luminance Y Spread</div><div class="v mono">${lums.length ? Math.min(...lums).toFixed(3) + " – " + Math.max(...lums).toFixed(3) : "—"}</div></div>
+      <div class="audit-cell" style="grid-column:1 / -1"><div class="k">Closest Color Pair</div><div class="v">${closestPair[0]} ↔ ${closestPair[1]}</div></div>`;
+  }
+}
+
+function renderInspector() {
+  const body = document.getElementById("inspector-body");
+  if (!body) return;
+  const dist3d = computeActive3DDistances();
+  const c = state.selectedCode ? DATA.countries.find((x) => x.code === state.selectedCode) : null;
+  const youHex = getColorForKey("You");
+
+  // Populate datalist
+  const dl = document.getElementById("country-datalist");
+  if (dl && !dl.children.length) {
+    dl.innerHTML = DATA.countries.map((x) => `<option value="${x.name} (${x.code})"></option>`).join("");
+  }
+
+  let headerHtml = "";
+  if (c) {
+    const cHex = getColorForKey(c.zone);
+    const d3 = dist3d.byCode[c.code];
+    const shift = c.rank_shift_6d_minus_2d;
+    const shiftBadge = shift > 10 ? `<span class="badge warn">+${shift} (deceptively close in 2D)</span>`
+                     : shift < -10 ? `<span class="badge ok">${shift} (closer in 6D than 2D)</span>`
+                     : `<span class="badge">${shift >= 0 ? "+" + shift : shift}</span>`;
+    const q44Info = c.q44
+      ? (c.q44.kind === "closest"
+          ? `${c.q44.distance_displayed} (#${c.q44.rank} · >${c.q44.more_typical_than_pct_of_natives}% natives)`
+          : `${c.q44.distance_displayed} (farthest #${c.q44.rank_from_farthest})`)
+      : "Not in published top 10 / bottom 5";
+    headerHtml = `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+        <div style="font-size:14.5px;font-weight:600;color:var(--text-strong);display:flex;align-items:center;gap:7px">
+          <span class="swatch" style="background:${cHex}"></span> ${c.name} <span class="mono" style="color:var(--text-muted)">${c.code}</span>
+        </div>
+        <span class="badge">${c.zone}</span>
+      </div>
+      <div class="cmp-metrics">
+        <div class="cmp-box"><div class="k">Active 3D Distance</div><div class="v mono">${d3.dist3d.toFixed(3)} SD (#${d3.rank3d})</div></div>
+        <div class="cmp-box"><div class="k">2D Map Distance</div><div class="v mono">${c.distance_2d.toFixed(3)} SD (#${c.rank_2d})</div></div>
+        <div class="cmp-box"><div class="k">6D Derived Distance</div><div class="v mono">${c.distance_6d.toFixed(3)} SD (#${c.rank_6d})</div></div>
+        <div class="cmp-box"><div class="k">44-Item Distance</div><div class="v mono" style="font-size:11.5px">${q44Info}</div></div>
+      </div>
+      <div style="font-size:11.6px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center">
+        <span style="color:var(--text-muted)">Rank Shift (6D − 2D):</span> ${shiftBadge}
+      </div>`;
+  } else {
+    headerHtml = `<div class="card-sub" style="margin-bottom:8px">Showing your 6-dimension profile (with ±1 SE bands). Click any country sphere or table row to overlay it here.</div>`;
+  }
+
+  const cHex = c ? getColorForKey(c.zone) : null;
+  const barsHtml = DATA.dimensions.map((d) => {
+    const [lo, hi] = d.user_one_se_band;
+    const cmpVal = c ? c.centiles[d.key] : null;
+    const flag = d.outside_all_92 ? `<span class="badge warn" style="font-size:9.8px;padding:0 5px">OUTSIDE 92</span>` : "";
+    const cmpTxt = c ? ` · <span style="color:${cHex};font-weight:600">${c.code} ${cmpVal}%</span>` : "";
+    return `
+      <div class="dim-bar-row">
+        <div class="dim-bar-head">
+          <span>${d.label} ${flag}</span>
+          <span class="mono">You ${d.user_centile}% (${d.user_z >= 0 ? "+" : ""}${d.user_z.toFixed(2)}σ)${cmpTxt}</span>
+        </div>
+        <div class="dim-track">
+          <div class="dim-mid"></div>
+          <div class="dim-band" style="left:${lo}%;width:${Math.max(2, hi - lo)}%"></div>
+          <div class="dim-marker-you" style="left:${d.user_centile}%;background:${youHex}" title="You: ${d.user_centile}%"></div>
+          ${c ? `<div class="dim-marker-cmp" style="left:${cmpVal}%;background:${cHex}" title="${c.name}: ${cmpVal}%"></div>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+
+  body.innerHTML = headerHtml + `<div class="dim-bar-list">${barsHtml}</div>`;
+}
+
+function renderCountriesTable() {
+  const tbody = document.getElementById("countries-tbody");
+  if (!tbody) return;
+  const dist3d = computeActive3DDistances();
+
+  // Populate zone dropdown once
+  const zSel = document.getElementById("table-zone-filter");
+  if (zSel && zSel.options.length <= 1) {
+    DATA.zones.forEach((z) => {
+      const opt = document.createElement("option");
+      opt.value = z.name;
+      opt.textContent = `${z.name} (${z.n_countries})`;
+      zSel.appendChild(opt);
+    });
+  }
+
+  const q = state.tableFilter.trim().toLowerCase();
+  let rows = DATA.countries.map((c) => ({
+    ...c,
+    dist3d: dist3d.byCode[c.code].dist3d,
+    rank3d: dist3d.byCode[c.code].rank3d,
+    q44_sort: c.q44 ? c.q44.distance_displayed : 999,
+  }));
+
+  if (state.tableZone !== "ALL") rows = rows.filter((r) => r.zone === state.tableZone);
+  if (q) rows = rows.filter((r) => r.name.toLowerCase().includes(q) || r.code.toLowerCase().includes(q) || r.zone.toLowerCase().includes(q));
+
+  const col = state.sortCol;
+  const dir = state.sortAsc ? 1 : -1;
+  rows.sort((a, b) => {
+    let va, vb;
+    if (col.startsWith("c_")) { const k = col.slice(2); va = a.centiles[k]; vb = b.centiles[k]; }
+    else if (col === "q44") { va = a.q44_sort; vb = b.q44_sort; }
+    else { va = a[col]; vb = b[col]; }
+    if (typeof va === "string") return va.localeCompare(vb) * dir;
+    return (va - vb) * dir;
+  });
+
+  const cntEl = document.getElementById("table-count-label");
+  if (cntEl) cntEl.textContent = `Showing ${rows.length} of ${DATA.countries.length} countries (sorted by ${col})`;
+
+  tbody.innerHTML = rows.map((r) => {
+    const hex = getColorForKey(r.zone);
+    const sh = r.rank_shift_6d_minus_2d;
+    const shCls = sh > 12 ? "shift-pos" : sh < -12 ? "shift-neg" : "";
+    const q44Cell = r.q44 ? `${r.q44.distance_displayed.toFixed(1)}` : "—";
+    return `<tr data-code="${r.code}" class="${r.code === state.selectedCode ? "selected-row" : ""}">
+      <td><span class="tt-dot" style="background:${hex};margin-right:6px"></span><strong>${r.name}</strong> <span class="mono" style="color:var(--text-muted)">${r.code}</span></td>
+      <td>${r.zone}</td>
+      <td class="num">${r.dist3d.toFixed(3)}</td>
+      <td class="num">${r.rank3d}</td>
+      <td class="num">${r.distance_2d.toFixed(3)}</td>
+      <td class="num">${r.rank_2d}</td>
+      <td class="num">${r.distance_6d.toFixed(3)}</td>
+      <td class="num">${r.rank_6d}</td>
+      <td class="num ${shCls}">${sh > 0 ? "+" + sh : sh}</td>
+      <td class="num">${q44Cell}</td>
+      <td class="num">${r.centiles.permissive}</td>
+      <td class="num">${r.centiles.gender}</td>
+      <td class="num">${r.centiles.duty}</td>
+      <td class="num">${r.centiles.civic}</td>
+      <td class="num">${r.centiles.trust}</td>
+      <td class="num">${r.centiles.global}</td>
+    </tr>`;
+  }).join("");
+
+  tbody.querySelectorAll("tr").forEach((tr) => {
+    tr.addEventListener("click", () => selectCountry(tr.dataset.code));
+  });
+}
+
+function renderDimensionsAndZonesTabs() {
+  const dGrid = document.getElementById("dims-detail-grid");
+  if (dGrid) {
+    dGrid.innerHTML = DATA.dimensions.map((d) => {
+      const flag = d.outside_all_92 ? `<span class="badge warn">Below all 92 countries</span>` : `<span class="badge">Above ${d.countries_below_you} / 92</span>`;
+      const inds = d.indicators.map((ind) => `<li><span class="mono">[${ind.loading.toFixed(2)}]</span> ${ind.text}</li>`).join("");
+      return `<div class="dim-card">
+        <h4><span>${d.label}</span>${flag}</h4>
+        <div class="card-sub">${d.low_pole} ↔ ${d.high_pole}</div>
+        <div class="mono" style="font-size:11.6px;margin-top:5px">
+          You: <strong>${d.user_centile}th</strong> (±1 SE: ${d.user_one_se_band[0]}–${d.user_one_se_band[1]}%, z = ${d.user_z >= 0 ? "+" : ""}${d.user_z.toFixed(3)}) ·
+          Rel ${d.reliability} (avg SE ${d.model_avg_se_sd.toFixed(3)}) ·
+          Range: ${d.lowest_country.country} ${d.lowest_country.centile}% – ${d.highest_country.country} ${d.highest_country.centile}%
+        </div>
+        <ul class="ind-list">${inds}</ul>
+      </div>`;
+    }).join("");
+  }
+
+  const sGrid = document.getElementById("surprising-grid");
+  if (sGrid) {
+    sGrid.innerHTML = DATA.user.unusualness.most_surprising_answers.map((a) => `
+      <div class="surprising-card">
+        <div class="mono" style="font-size:11px;color:var(--warn-text)">${a.item} · ${a.block}</div>
+        <div style="font-weight:600;color:var(--text-strong);margin:3px 0">${a.question}</div>
+        <div>Your answer: <strong>${a.your_answer}</strong> (${a.your_option_value})</div>
+        <div style="color:var(--text-muted)">Predicted from 6D: ${a.predicted_typical_answer} (${a.predicted_option_value})</div>
+      </div>`).join("");
+  }
+
+  const zBody = document.getElementById("zones-tbody");
+  if (zBody) {
+    zBody.innerHTML = DATA.zones.map((z) => {
+      const hex = getColorForKey(z.name);
+      return `<tr>
+        <td><span class="tt-dot" style="background:${hex};margin-right:6px"></span><strong>${z.name}</strong></td>
+        <td class="num">${z.n_countries}</td>
+        <td>${z.you_inside_2d_hull ? '<span class="badge ok">Inside</span>' : '<span class="badge">Outside</span>'}</td>
+        <td class="num">${z.you_dist_2d_hull_edge.toFixed(3)}</td>
+        <td class="num">${z.you_dist_2d_centroid.toFixed(3)}</td>
+        <td class="num">${z.centroid_centiles.permissive.toFixed(1)}</td>
+        <td class="num">${z.centroid_centiles.gender.toFixed(1)}</td>
+        <td class="num">${z.centroid_centiles.duty.toFixed(1)}</td>
+        <td class="num">${z.centroid_centiles.civic.toFixed(1)}</td>
+        <td class="num">${z.centroid_centiles.trust.toFixed(1)}</td>
+        <td class="num">${z.centroid_centiles.global.toFixed(1)}</td>
+      </tr>`;
+    }).join("");
+  }
+
+  const pca = DATA.pca;
+  const h1 = document.getElementById("pca-h1");
+  const h2 = document.getElementById("pca-h2");
+  const h3 = document.getElementById("pca-h3");
+  if (h1) h1.textContent = `PC1 (${(pca.explained_variance_ratio[0] * 100).toFixed(1)}%)`;
+  if (h2) h2.textContent = `PC2 (${(pca.explained_variance_ratio[1] * 100).toFixed(1)}%)`;
+  if (h3) h3.textContent = `PC3 (${(pca.explained_variance_ratio[2] * 100).toFixed(1)}%)`;
+
+  const pBody = document.getElementById("pca-tbody");
+  if (pBody) {
+    pBody.innerHTML = DATA.dimensions.map((d, j) => {
+      const l1 = pca.components[0][j], l2 = pca.components[1][j], l3 = pca.components[2][j];
+      const fmt = (v) => `<span style="font-weight:${Math.abs(v) > 0.4 ? "700" : "400"};color:${v > 0.35 ? "var(--pos)" : v < -0.35 ? "var(--neg)" : "inherit"}">${v >= 0 ? "+" : ""}${v.toFixed(3)}</span>`;
+      return `<tr><td>${d.label}</td><td class="num">${fmt(l1)}</td><td class="num">${fmt(l2)}</td><td class="num">${fmt(l3)}</td></tr>`;
+    }).join("");
+  }
+  const pNote = document.getElementById("pca-note");
+  if (pNote) {
+    pNote.textContent = `PC1–PC3 capture ${(pca.cumulative_variance_ratio[2] * 100).toFixed(1)}% of total variance across the 92 countries' 6D latent z-vectors (your projected PCA scores: PC1 = ${DATA.user.pca.pc1.toFixed(2)}, PC2 = ${DATA.user.pca.pc2.toFixed(2)}, PC3 = ${DATA.user.pca.pc3.toFixed(2)}).`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Actions & Wiring
+// ---------------------------------------------------------------------------
+function selectCountry(code) {
+  state.selectedCode = code;
+  const searchEl = document.getElementById("country-search");
+  if (searchEl && code) {
+    const c = DATA.countries.find((x) => x.code === code);
+    if (c) searchEl.value = `${c.name} (${c.code})`;
+  }
+  renderInspector();
+  renderCountriesTable();
+  renderCube();
+}
+
+function applyPreset(presetId) {
+  const p = PRESETS.find((x) => x.id === presetId);
+  if (!p) return;
+  state.preset = p.id;
+  state.axes = p.axes.slice();
+  renderPresetsAndAxisSelectors();
+  renderHeaderAndKpis();
+  renderInspector();
+  renderCountriesTable();
+  animateCameraTo({ yaw: p.yaw, pitch: p.pitch, zoom: 1.05, panX: 0, panY: 0 }, 650);
+}
+
+function resetCamera() {
+  const p = PRESETS.find((x) => x.id === state.preset);
+  animateCameraTo({ yaw: p ? p.yaw : -0.66, pitch: p ? p.pitch : 0.44, zoom: 1.05, panX: 0, panY: 0 }, 520);
+}
+
+function runOcclusionReveal() {
+  // Snap cleanly to flat XY 2D orthographic view, pause briefly, then smoothly rotate into 3D!
+  state.projection = "ortho";
+  syncProjectionButtons();
+  animateCameraTo({ yaw: 0, pitch: 0, zoom: 1.05, panX: 0, panY: 0 }, 450, () => {
+    setTimeout(() => {
+      state.projection = "perspective";
+      syncProjectionButtons();
+      const p = PRESETS.find((x) => x.id === state.preset);
+      animateCameraTo({ yaw: p ? p.yaw : -0.66, pitch: p ? p.pitch : 0.44, zoom: 1.08, panX: 0, panY: 0 }, 1500);
+    }, 550);
+  });
+}
+
+function syncProjectionButtons() {
+  document.querySelectorAll("#proj-seg button").forEach((b) => {
+    b.classList.toggle("active", b.dataset.proj === state.projection);
+  });
+}
+
+function exportPng() {
+  if (!canvas) return;
+  renderCube();
+  const url = canvas.toDataURL("image/png");
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `country-values-3d-cube_${state.axes.join("-")}_${state.theme}.png`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+function refreshAll() {
+  renderHeaderAndKpis();
+  renderPresetsAndAxisSelectors();
+  renderLegendAndAudit();
+  renderInspector();
+  renderCountriesTable();
+  renderDimensionsAndZonesTabs();
+  renderCube();
+}
+
+function wireControls() {
+  const themeBtn = document.getElementById("btn-theme");
+  if (themeBtn) {
+    themeBtn.addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", state.theme);
+      themeBtn.textContent = state.theme === "dark" ? "Theme: Noctis Dark" : "Theme: Paper Light";
+      renderLegendAndAudit();
+      renderInspector();
+      renderCountriesTable();
+      renderDimensionsAndZonesTabs();
+      renderCube();
+    });
+  }
+
+  document.getElementById("btn-export-png")?.addEventListener("click", exportPng);
+  document.getElementById("btn-reset-view")?.addEventListener("click", resetCamera);
+
+  document.getElementById("file-json")?.addEventListener("change", (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const raw = JSON.parse(String(reader.result));
+        DATA = buildPayloadFromRawJson(raw, DATA.palette);
+        refreshAll();
+      } catch (err) {
+        alert("Failed to parse country-values JSON: " + err.message);
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  document.querySelectorAll("#scale-seg button").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.scale = b.dataset.scale;
+      document.querySelectorAll("#scale-seg button").forEach((x) => x.classList.toggle("active", x === b));
+      renderCube();
+    });
+  });
+
+  document.querySelectorAll("#proj-seg button").forEach((b) => {
+    b.addEventListener("click", () => {
+      state.projection = b.dataset.proj;
+      syncProjectionButtons();
+      renderCube();
+    });
+  });
+
+  ["sel-x", "sel-y", "sel-z"].forEach((id, idx) => {
+    document.getElementById(id)?.addEventListener("change", (e) => {
+      state.axes[idx] = e.target.value;
+      state.preset = "custom";
+      renderPresetsAndAxisSelectors();
+      renderHeaderAndKpis();
+      renderInspector();
+      renderCountriesTable();
+      renderCube();
+    });
+  });
+
+  document.getElementById("sel-labels")?.addEventListener("change", (e) => { state.labelsMode = e.target.value; renderCube(); });
+  document.getElementById("sel-tethers")?.addEventListener("change", (e) => { state.tethersMode = e.target.value; renderCube(); });
+  document.getElementById("chk-droplines")?.addEventListener("change", (e) => { state.showDropLines = e.target.checked; renderCube(); });
+  document.getElementById("chk-shadows")?.addEventListener("change", (e) => { state.showShadows = e.target.checked; renderCube(); });
+  document.getElementById("chk-se")?.addEventListener("change", (e) => { state.showSE = e.target.checked; renderCube(); });
+  document.getElementById("chk-centroids")?.addEventListener("change", (e) => { state.showCentroids = e.target.checked; renderCube(); });
+  document.getElementById("chk-spin")?.addEventListener("change", (e) => { state.autoSpin = e.target.checked; });
+
+  document.getElementById("cam-reveal")?.addEventListener("click", runOcclusionReveal);
+  document.getElementById("cam-iso")?.addEventListener("click", () => animateCameraTo({ yaw: -0.68, pitch: 0.44, panX: 0, panY: 0 }, 520));
+  document.getElementById("cam-xy")?.addEventListener("click", () => { state.projection = "ortho"; syncProjectionButtons(); animateCameraTo({ yaw: 0, pitch: 0, panX: 0, panY: 0 }, 520); });
+  document.getElementById("cam-xz")?.addEventListener("click", () => { state.projection = "ortho"; syncProjectionButtons(); animateCameraTo({ yaw: 0, pitch: 1.52, panX: 0, panY: 0 }, 520); });
+  document.getElementById("cam-yz")?.addEventListener("click", () => { state.projection = "ortho"; syncProjectionButtons(); animateCameraTo({ yaw: -Math.PI / 2, pitch: 0, panX: 0, panY: 0 }, 520); });
+  document.getElementById("cam-zoom-in")?.addEventListener("click", () => animateCameraTo({ zoom: Math.min(4.0, state.cam.zoom * 1.25) }, 220));
+  document.getElementById("cam-zoom-out")?.addEventListener("click", () => animateCameraTo({ zoom: Math.max(0.45, state.cam.zoom * 0.80) }, 220));
+
+  document.getElementById("btn-zones-all")?.addEventListener("click", () => {
+    state.hiddenZones.clear();
+    renderLegendAndAudit();
+    renderCube();
+  });
+
+  document.getElementById("country-search")?.addEventListener("input", (e) => {
+    const val = e.target.value.trim().toLowerCase();
+    if (!val) return;
+    const match = DATA.countries.find(
+      (c) =>
+        `${c.name} (${c.code})`.toLowerCase() === val ||
+        c.name.toLowerCase() === val ||
+        c.code.toLowerCase() === val
+    );
+    if (match) selectCountry(match.code);
+  });
+
+  document.getElementById("btn-clear-sel")?.addEventListener("click", () => {
+    state.selectedCode = null;
+    const s = document.getElementById("country-search");
+    if (s) s.value = "";
+    renderInspector();
+    renderCountriesTable();
+    renderCube();
+  });
+
+  document.getElementById("table-filter")?.addEventListener("input", (e) => {
+    state.tableFilter = e.target.value;
+    renderCountriesTable();
+  });
+  document.getElementById("table-zone-filter")?.addEventListener("change", (e) => {
+    state.tableZone = e.target.value;
+    renderCountriesTable();
+  });
+
+  document.querySelectorAll("#countries-table th[data-sort]").forEach((th) => {
+    th.addEventListener("click", () => {
+      const col = th.dataset.sort;
+      if (state.sortCol === col) state.sortAsc = !state.sortAsc;
+      else { state.sortCol = col; state.sortAsc = col === "name" || col === "zone" || col.includes("dist") || col.includes("rank") || col === "q44"; }
+      renderCountriesTable();
+    });
+  });
+
+  document.querySelectorAll("#bottom-tabs .tab-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const t = btn.dataset.tab;
+      document.querySelectorAll("#bottom-tabs .tab-btn").forEach((b) => b.classList.toggle("active", b === btn));
+      document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${t}`));
+    });
+  });
+
+  window.addEventListener("resize", () => renderCube());
+  window.addEventListener("keydown", (e) => {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "SELECT")) return;
+    if (e.key === "ArrowLeft") { state.cam.yaw -= 0.10; renderCube(); }
+    else if (e.key === "ArrowRight") { state.cam.yaw += 0.10; renderCube(); }
+    else if (e.key === "ArrowUp") { state.cam.pitch = Math.max(-1.52, state.cam.pitch - 0.10); renderCube(); }
+    else if (e.key === "ArrowDown") { state.cam.pitch = Math.min(1.52, state.cam.pitch + 0.10); renderCube(); }
+    else if (e.key === "+" || e.key === "=") { state.cam.zoom = Math.min(4.0, state.cam.zoom * 1.15); renderCube(); }
+    else if (e.key === "-") { state.cam.zoom = Math.max(0.45, state.cam.zoom * 0.87); renderCube(); }
+    else if (e.key === "r" || e.key === "R") { resetCamera(); }
+    else if (e.key === " ") {
+      e.preventDefault();
+      state.autoSpin = !state.autoSpin;
+      const chk = document.getElementById("chk-spin");
+      if (chk) chk.checked = state.autoSpin;
+    }
+  });
+}
+
+// Initialize
+if (typeof document !== "undefined") {
+  bindCanvasEvents();
+  wireControls();
+  refreshAll();
+  if (typeof requestAnimationFrame === "function") requestAnimationFrame(stepLoop);
+}
+</script>
+</body>
+</html>

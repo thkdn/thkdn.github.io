@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>slop — thkdn</title>
+<style>
+:root {
+  --font-serif: "STIX Two Text", "STIX", Georgia, serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+  --font-mono: "Iosevka", "Iosevka Term", ui-monospace, "Cascadia Mono", "DejaVu Sans Mono", monospace;
+}
+
+html[data-theme="dark"] {
+  --bg: #052024;
+  --surface: #07292e;
+  --surface-hover: #0f3f46;
+  --border: #164951;
+  --border-strong: #23646e;
+  --text: #c7dce0;
+  --text-strong: #e8f3f5;
+  --text-muted: #7ea3aa;
+  --accent: #49ace9;
+  --accent-soft: rgba(73, 172, 233, 0.14);
+}
+
+html[data-theme="light"] {
+  --bg: #f3f1ea;
+  --surface: #ffffff;
+  --surface-hover: #e5e2d7;
+  --border: #d8d4c7;
+  --border-strong: #b9b3a2;
+  --text: #2a3133;
+  --text-strong: #111618;
+  --text-muted: #5d676a;
+  --accent: #0a5f94;
+  --accent-soft: rgba(10, 95, 148, 0.10);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.wrap {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 36px 20px 64px;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 24px;
+}
+
+.back-link {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-muted);
+  text-decoration: none;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid transparent;
+  transition: color 0.14s, border-color 0.14s, background 0.14s;
+}
+.back-link:hover {
+  color: var(--text-strong);
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+.theme-toggle {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.theme-toggle:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--text-strong);
+}
+
+h1 {
+  margin: 0 0 6px 0;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.subtitle {
+  margin: 0 0 22px 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.item-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.item-link {
+  display: block;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: background 0.14s, border-color 0.14s, transform 0.12s;
+}
+.item-link:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.item-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  color: var(--text-strong);
+}
+
+.item-file {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--accent);
+}
+
+.item-desc {
+  margin-top: 4px;
+  font-size: 12.8px;
+  color: var(--text-muted);
+}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a class="back-link" href="../">&larr; home</a>
+      <button class="theme-toggle" id="theme-toggle" type="button">Noctis</button>
+    </header>
+
+    <main>
+      <h1>slop</h1>
+      <p class="subtitle">standalone interactive html files</p>
+
+      <!-- SLOP_ITEMS_START -->
+      <ul class="item-list">
+        <li>
+          <a class="item-link" href="./country-values-3d-cube.html">
+            <div class="item-head">
+              <span class="item-title">Country Values — Interactive 3D Cube</span>
+              <span class="item-file">country-values-3d-cube.html</span>
+            </div>
+            <div class="item-desc">Interactive 3D cube of 92 countries and personal value placements across 6 EVS/WVS dimensions, 2D-to-3D occlusion reveal, PCA, and luminosity-audited palette.</div>
+          </a>
+        </li>
+      </ul>
+      <!-- SLOP_ITEMS_END -->
+    </main>
+  </div>
+
+<script>
+"use strict";
+(function () {
+  const key = "thkdn_theme";
+  const btn = document.getElementById("theme-toggle");
+  function apply(theme) {
+    document.documentElement.setAttribute("data-theme", theme);
+    btn.textContent = theme === "dark" ? "Noctis" : "Paper";
+  }
+  const saved = (function () { try { return localStorage.getItem(key); } catch (_) { return null; } })();
+  let theme = saved === "light" ? "light" : "dark";
+  apply(theme);
+  btn.addEventListener("click", function () {
+    theme = theme === "dark" ? "light" : "dark";
+    apply(theme);
+    try { localStorage.setItem(key, theme); } catch (_) {}
+  });
+})();
+</script>
+</body>
+</html>
